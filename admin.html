@@ -1,0 +1,3660 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الاختبارات - لوحة المدير المتقدمة</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0f4f8;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: linear-gradient(135deg, #2d3748 0%, #1a202c 100%);
+            color: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        .header h1 {
+            font-size: 24px;
+        }
+        .header .user-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .header .user-info .role-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .header .user-info .role-badge.super-admin {
+            background: #f6ad55;
+            color: #744210;
+        }
+        .header .user-info .role-badge.admin {
+            background: #63b3ed;
+            color: #2a4365;
+        }
+        .logout-btn {
+            background: #fc8181;
+            color: white;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .logout-btn:hover {
+            background: #f56565;
+            transform: scale(1.05);
+        }
+        .login-container {
+            max-width: 400px;
+            margin: 50px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+        }
+        .login-container h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #2d3748;
+        }
+        .login-container .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group textarea {
+            min-height: 150px;
+            font-family: 'Courier New', monospace;
+            direction: ltr;
+            text-align: left;
+        }
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn-success {
+            background: #48bb78;
+        }
+        .btn-success:hover {
+            background: #38a169;
+        }
+        .btn-danger {
+            background: #fc8181;
+        }
+        .btn-danger:hover {
+            background: #f56565;
+        }
+        .btn-warning {
+            background: #ed8936;
+        }
+        .btn-warning:hover {
+            background: #dd6b20;
+        }
+        .btn-info {
+            background: #4299e1;
+        }
+        .btn-info:hover {
+            background: #3182ce;
+        }
+        .btn-sm {
+            padding: 5px 15px;
+            font-size: 14px;
+        }
+        .btn-xs {
+            padding: 3px 10px;
+            font-size: 12px;
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .tab {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .tab button {
+            background: white;
+            border: 2px solid #e2e8f0;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+            flex: 1;
+            min-width: 140px;
+        }
+        .tab button.active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .tab button:hover:not(.active) {
+            background: #f7fafc;
+        }
+        .tab button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            display: none;
+        }
+        .panel.active {
+            display: block;
+        }
+        .question-preview {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .question-item {
+            background: white;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            border-right: 4px solid #667eea;
+            position: relative;
+        }
+        .question-item.selected {
+            border-right-color: #fc8181;
+            background: #fff5f5;
+        }
+        .question-item .checkbox-wrapper {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .question-item .checkbox-wrapper input[type="checkbox"] {
+            margin-top: 3px;
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .question-item strong {
+            color: #2d3748;
+        }
+        .question-item .actions {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .question-item .answer-box {
+            background: #f0fff4;
+            padding: 8px 12px;
+            border-radius: 5px;
+            margin-top: 5px;
+            border-right: 3px solid #48bb78;
+        }
+        .question-item .shuffle-badge {
+            background: #ebf8ff;
+            color: #2b6cb0;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            display: inline-block;
+            margin-top: 5px;
+        }
+        .code-display {
+            background: #2d3748;
+            color: #48bb78;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 28px;
+            font-weight: bold;
+            text-align: center;
+            letter-spacing: 5px;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        .stat-card {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .stat-card h3 {
+            color: #4a5568;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .stat-card .number {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-card .sub {
+            font-size: 12px;
+            color: #a0aec0;
+            margin-top: 5px;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .alert-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .alert-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .alert-info {
+            background: #bee3f8;
+            color: #2a4365;
+        }
+        .alert-warning {
+            background: #fefcbf;
+            color: #744210;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .mt-20 {
+            margin-top: 20px;
+        }
+        .mb-20 {
+            margin-bottom: 20px;
+        }
+        hr {
+            margin: 30px 0;
+            border: none;
+            border-top: 2px solid #e2e8f0;
+        }
+        .filter-container {
+            background: #f7fafc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .filter-container .form-group {
+            margin-bottom: 0;
+        }
+        .filter-container .form-group label {
+            font-size: 14px;
+            color: #4a5568;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            overflow: auto;
+        }
+        .modal-content {
+            background-color: white;
+            margin: 3% auto;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 950px;
+            width: 95%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: slideDown 0.3s ease;
+        }
+        @keyframes slideDown {
+            from {
+                transform: translateY(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 15px;
+        }
+        .modal-header h3 {
+            color: #2d3748;
+            font-size: 22px;
+        }
+        .close-modal {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-modal:hover {
+            color: #000;
+        }
+        .shuffle-option {
+            background: #ebf8ff;
+            border: 2px solid #bee3f8;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .shuffle-option input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        .shuffle-option label {
+            font-weight: bold;
+            color: #2b6cb0;
+            cursor: pointer;
+        }
+        .duration-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .duration-input input {
+            flex: 1;
+        }
+        .duration-input span {
+            color: #718096;
+            font-weight: bold;
+        }
+        .result-item {
+            background: white;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            border-right: 4px solid #667eea;
+        }
+        .result-item .result-actions {
+            margin-top: 10px;
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .batch-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 10px 0;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 8px;
+            align-items: center;
+        }
+        .batch-actions .selected-count {
+            color: #4a5568;
+            font-weight: bold;
+        }
+        .statistics-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #e2e8f0;
+        }
+        .statistics-section h4 {
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+        .stat-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+        .stat-details .stat-item {
+            background: #f7fafc;
+            padding: 10px;
+            border-radius: 5px;
+            text-align: center;
+        }
+        .stat-details .stat-item .label {
+            font-size: 12px;
+            color: #718096;
+        }
+        .stat-details .stat-item .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+        .badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .badge-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .badge-danger {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .badge-info {
+            background: #bee3f8;
+            color: #2a4365;
+        }
+        .badge-warning {
+            background: #fefcbf;
+            color: #744210;
+        }
+        .badge-active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .badge-upcoming {
+            background: #bee3f8;
+            color: #2a4365;
+        }
+        .badge-expired {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .type-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+        .type-badge.single {
+            background: #bee3f8;
+            color: #2b6cb0;
+        }
+        .type-badge.multiple {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .type-badge.truefalse {
+            background: #fefcbf;
+            color: #744210;
+        }
+        .type-badge.fill {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .edit-topic-modal .modal-content {
+            max-width: 500px;
+        }
+        .permission-denied {
+            background: #fff5f5;
+            border: 2px solid #fc8181;
+            color: #742a2a;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            text-align: center;
+        }
+        .exam-status {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .exam-status.active {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .exam-status.upcoming {
+            background: #bee3f8;
+            color: #2a4365;
+        }
+        .exam-status.expired {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .edit-exam-question-item {
+            background: #f7fafc;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+            border-right: 3px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .edit-exam-question-item.selected {
+            border-right-color: #fc8181;
+            background: #fff5f5;
+        }
+        .edit-exam-question-item .q-text {
+            flex: 1;
+            font-size: 14px;
+        }
+        .edit-exam-question-item .q-actions {
+            display: flex;
+            gap: 5px;
+        }
+        .select-all-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin: 10px 0;
+        }
+        .flashcard-set-item {
+            background: white;
+            padding: 15px 20px;
+            margin-bottom: 12px;
+            border-radius: 10px;
+            border-right: 4px solid #667eea;
+            transition: all 0.3s;
+        }
+        .flashcard-set-item:hover {
+            transform: translateX(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        .flashcard-set-item .set-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .flashcard-set-item .set-code {
+            background: #2d3748;
+            color: #48bb78;
+            padding: 4px 14px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 18px;
+            font-weight: bold;
+            letter-spacing: 2px;
+        }
+        .flashcard-set-item .set-info {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin: 8px 0;
+            color: #4a5568;
+            font-size: 14px;
+        }
+        .flashcard-set-item .set-info span {
+            background: #f7fafc;
+            padding: 2px 10px;
+            border-radius: 12px;
+        }
+        .flashcard-set-item .set-actions {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .flashcard-set-item .set-settings {
+            background: #f7fafc;
+            padding: 10px 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #4a5568;
+            margin-top: 8px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 8px;
+        }
+        .flashcard-set-item .set-settings .setting-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .flashcard-set-item .set-settings .setting-item strong {
+            color: #2d3748;
+        }
+        .flashcard-stat-card {
+            background: #f7fafc;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            flex: 1;
+            min-width: 100px;
+        }
+        .flashcard-stat-card .number {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .flashcard-stat-card .label {
+            font-size: 12px;
+            color: #718096;
+        }
+        .lesson-checkbox-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 10px;
+            margin: 10px 0;
+            max-height: 300px;
+            overflow-y: auto;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+        .lesson-checkbox-grid label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: white;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .lesson-checkbox-grid label:hover {
+            background: #edf2f7;
+        }
+        .lesson-checkbox-grid input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .flashcard-preview {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .flashcard-preview .preview-item {
+            background: white;
+            padding: 10px 15px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            border-right: 3px solid #48bb78;
+            font-size: 14px;
+        }
+        .settings-section {
+            background: #f7fafc;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 15px;
+            border: 1px solid #e2e8f0;
+        }
+        .settings-section h4 {
+            color: #2d3748;
+            margin-bottom: 12px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .settings-section .setting-row {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+            padding: 5px 0;
+        }
+        .settings-section .setting-row .form-group {
+            margin-bottom: 0;
+            flex: 1;
+            min-width: 120px;
+        }
+        .settings-section .setting-row .form-group label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        .settings-section .setting-row .form-group input,
+        .settings-section .setting-row .form-group select {
+            padding: 6px 10px;
+            font-size: 14px;
+        }
+        .settings-section .setting-row .form-group input[type="number"] {
+            width: 80px;
+        }
+        .settings-section .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 5px 0;
+        }
+        .settings-section .checkbox-group label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            cursor: pointer;
+            color: #4a5568;
+        }
+        .settings-section .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .settings-section .radio-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 5px 0;
+        }
+        .settings-section .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            color: #4a5568;
+        }
+        .settings-section .radio-group input[type="radio"] {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+        .settings-tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+        .settings-tabs button {
+            padding: 8px 18px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: #718096;
+            border-radius: 5px;
+            transition: all 0.3s;
+        }
+        .settings-tabs button.active {
+            background: #667eea;
+            color: white;
+        }
+        .settings-tabs button:hover:not(.active) {
+            background: #edf2f7;
+        }
+        .settings-panel {
+            display: none;
+        }
+        .settings-panel.active {
+            display: block;
+        }
+        .tooltip {
+            font-size: 12px;
+            color: #718096;
+            margin-top: 3px;
+        }
+        .schedule-group {
+            border: 1px solid #e2e8f0;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background: #f7fafc;
+        }
+        .schedule-group .form-group {
+            margin-bottom: 10px;
+        }
+        .schedule-group .row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+        .schedule-group .row .form-group {
+            flex: 1;
+            min-width: 150px;
+            margin-bottom: 0;
+        }
+        .weekdays-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .weekdays-group label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: white;
+            padding: 5px 12px;
+            border-radius: 5px;
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+        }
+        .weekdays-group label input[type="checkbox"] {
+            margin: 0;
+        }
+        .month-days-input {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .month-days-input input {
+            width: 200px;
+        }
+        @media (max-width: 768px) {
+            .tab button {
+                flex: 100%;
+            }
+            .header {
+                flex-direction: column;
+                text-align: center;
+            }
+            .header .user-info {
+                flex-direction: column;
+                width: 100%;
+            }
+            .header .user-info .logout-btn {
+                width: 100%;
+            }
+            .modal-content {
+                margin: 10% auto;
+                padding: 20px;
+            }
+            .filter-container {
+                grid-template-columns: 1fr;
+            }
+            .batch-actions {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .stat-details {
+                grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            }
+            .lesson-checkbox-grid {
+                grid-template-columns: 1fr;
+            }
+            .settings-section .setting-row {
+                flex-direction: column;
+                gap: 10px;
+            }
+            .settings-section .checkbox-group {
+                flex-direction: column;
+                gap: 8px;
+            }
+            .settings-section .radio-group {
+                flex-direction: column;
+                gap: 8px;
+            }
+            .flashcard-set-item .set-settings {
+                grid-template-columns: 1fr;
+            }
+            .schedule-group .row {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- شاشة تسجيل الدخول -->
+        <div id="loginScreen" class="login-container">
+            <h2>🔐 لوحة المدير المتقدمة</h2>
+            <p class="subtitle">أدخل بيانات حساب المدير</p>
+            <div class="form-group">
+                <label>👤 اسم المستخدم</label>
+                <input type="text" id="adminUsername" placeholder="أدخل اسم المستخدم">
+            </div>
+            <div class="form-group">
+                <label>🔑 كلمة المرور</label>
+                <input type="password" id="adminPassword" placeholder="أدخل كلمة المرور">
+            </div>
+            <button class="btn btn-success" onclick="adminLogin()" style="width:100%;">🔓 تسجيل الدخول</button>
+            <div id="loginMessage" style="margin-top:15px;"></div>
+        </div>
+
+        <!-- لوحة التحكم -->
+        <div id="adminPanel" class="hidden">
+            <div class="header">
+                <div>
+                    <h1>📚 لوحة تحكم المدير المتقدمة</h1>
+                    <div id="adminRoleDisplay" style="font-size:14px; margin-top:5px;"></div>
+                </div>
+                <div class="user-info">
+                    <span id="adminNameDisplay">👤 المدير</span>
+                    <span id="adminRoleBadge" class="role-badge admin">مدير</span>
+                    <button class="logout-btn" onclick="logoutAdmin()">🚪 تسجيل الخروج</button>
+                </div>
+            </div>
+
+            <div class="tab">
+                <button class="active" onclick="showTab('questions')">📝 بنك الأسئلة</button>
+                <button onclick="showTab('create')">📋 إنشاء اختبار</button>
+                <button onclick="showTab('exams')">📊 الاختبارات</button>
+                <button onclick="showTab('results')">📈 النتائج</button>
+                <button onclick="showTab('flashcards')">🃏 البطاقات</button>
+                <button id="adminsTabBtn" onclick="showTab('admins')">👥 المديرين</button>
+                <button id="logsTabBtn" onclick="showTab('logs')" style="display:none;">📋 السجل</button>
+            </div>
+
+            <!-- تبويب بنك الأسئلة -->
+            <div id="questionsTab" class="panel active">
+                <h3>📝 بنك الأسئلة</h3>
+                <div class="form-group">
+                    <label>الموضوع</label>
+                    <input type="text" id="subject" placeholder="مثال: الرياضيات">
+                </div>
+                <div class="form-group">
+                    <label>اسم الكتاب</label>
+                    <input type="text" id="book" placeholder="مثال: الكتاب المدرسي">
+                </div>
+                <div class="form-group">
+                    <label>اسم الدرس</label>
+                    <input type="text" id="lesson" placeholder="مثال: الدرس الأول">
+                </div>
+                <div class="form-group">
+                    <label>نوع السؤال</label>
+                    <select id="questionType">
+                        <option value="single">اختيار من متعدد (إجابة واحدة)</option>
+                        <option value="multiple">اختيار من متعدد (إجابات متعددة)</option>
+                        <option value="truefalse">صح/خطأ</option>
+                        <option value="fill">ملء الفراغات</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>الأسئلة بصيغة CSV</label>
+                    <textarea id="csvInput" placeholder="الصق الأسئلة هنا بصيغة CSV..."></textarea>
+                    <small style="color:#718096; display:block; margin-top:5px;">
+                        📌 التنسيقات:<br>
+                        • اختيار من متعدد: السؤال,الخيار1,الخيار2,الخيار3,الخيار4,رقم الإجابة (1-4)<br>
+                        • صح/خطأ: السؤال,صح أو خطأ<br>
+                        • ملء الفراغات: السؤال مع .....,الكلمة1,الكلمة2,...
+                    </small>
+                </div>
+                <button class="btn" onclick="importQuestions()">📥 استيراد الأسئلة</button>
+                <div id="importResult"></div>
+                <div id="questionPreview" class="question-preview"></div>
+
+                <hr>
+
+                <div class="statistics-section">
+                    <h4>📊 إحصائيات الأسئلة</h4>
+                    <div class="stats-grid">
+                        <div class="stat-card"><h3>📚 إجمالي الأسئلة</h3><div class="number" id="totalQuestions">0</div></div>
+                        <div class="stat-card"><h3>📚 المواضيع</h3><div class="number" id="totalSubjects">0</div></div>
+                        <div class="stat-card"><h3>📕 الكتب</h3><div class="number" id="totalBooks">0</div></div>
+                        <div class="stat-card"><h3>📖 الدروس</h3><div class="number" id="totalLessons">0</div></div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <div class="flex-between">
+                    <h3>📚 الأسئلة المحفوظة</h3>
+                    <div>
+                        <button class="btn btn-info btn-sm" onclick="refreshQuestions()">🔄 تحديث</button>
+                        <button class="btn btn-danger btn-sm" onclick="clearAllQuestions()">🗑️ حذف الكل</button>
+                    </div>
+                </div>
+
+                <div class="filter-container">
+                    <div class="form-group"><label>📚 الموضوع</label><select id="filterSubject" onchange="applyFilters()"><option value="">-- الكل --</option></select></div>
+                    <div class="form-group"><label>📖 الكتاب</label><select id="filterBook" onchange="applyFilters()"><option value="">-- الكل --</option></select></div>
+                    <div class="form-group"><label>📕 الدرس</label><select id="filterLesson" onchange="applyFilters()"><option value="">-- الكل --</option></select></div>
+                    <div class="form-group"><label>📝 النوع</label><select id="filterType" onchange="applyFilters()"><option value="">-- الكل --</option></select></div>
+                    <div class="form-group"><label>🔍 بحث</label><input type="text" id="filterSearch" placeholder="بحث..." onkeyup="applyFilters()"></div>
+                </div>
+
+                <div class="batch-actions">
+                    <span class="selected-count">✅ تم اختيار <span id="selectedCount">0</span> سؤال</span>
+                    <button class="btn btn-success btn-sm" onclick="selectAllQuestions()">✅ تحديد الكل</button>
+                    <button class="btn btn-warning btn-sm" onclick="deselectAllQuestions()">⬜ إلغاء</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteSelectedQuestions()">🗑️ حذف المحدد</button>
+                </div>
+
+                <div id="savedQuestions"></div>
+            </div>
+
+            <!-- تبويب إنشاء اختبار -->
+            <div id="createTab" class="panel">
+                <h3>📋 إنشاء اختبار جديد</h3>
+                <div class="form-group"><label>📝 اسم الاختبار</label><input type="text" id="examName" placeholder="أدخل اسم الاختبار"></div>
+                <div class="form-group"><label>📚 الموضوع</label>
+                    <select id="examSubjectSelect" onchange="loadLessonsForSubject()"><option value="">-- اختر الموضوع --</option></select>
+                    <input type="text" id="examSubject" placeholder="أو اكتب موضوع جديد" style="margin-top:5px;">
+                </div>
+                <div class="form-group"><label>📖 الدرس</label>
+                    <select id="examLessonSelect"><option value="">-- اختر الدرس --</option></select>
+                    <input type="text" id="examLesson" placeholder="أو اكتب درس جديد" style="margin-top:5px;">
+                </div>
+                <div class="form-group"><label>📕 الكتاب</label><input type="text" id="examBook" placeholder="مثال: الكتاب المدرسي"></div>
+                <div class="form-group"><label>📝 نوع الأسئلة</label>
+                    <select id="examQuestionType"><option value="">-- الكل --</option><option value="single">إجابة واحدة</option><option value="multiple">إجابات متعددة</option><option value="truefalse">صح/خطأ</option><option value="fill">ملء الفراغات</option></select>
+                </div>
+                <div class="form-group"><label>عدد الأسئلة</label><input type="number" id="questionCount" value="10" min="1" max="50"></div>
+                <div class="form-group"><label>الدرجة الكلية</label><input type="number" id="totalScore" value="100" min="1"></div>
+                <div class="form-group"><label>⏱️ المدة (دقائق)</label><div class="duration-input"><input type="number" id="examDuration" value="30" min="1" max="180"><span>دقيقة</span></div></div>
+
+                <!-- ======= إعدادات الجدولة المتقدمة ======= -->
+                <div class="schedule-group">
+                    <h4>📅 إعدادات الجدولة</h4>
+                    <div class="form-group">
+                        <label>نوع الجدول</label>
+                        <select id="scheduleType" onchange="toggleScheduleFields()">
+                            <option value="one-time">مرة واحدة (تاريخ محدد)</option>
+                            <option value="daily">يومي</option>
+                            <option value="weekly">أسبوعي (أيام محددة)</option>
+                            <option value="monthly">شهري (أيام محددة)</option>
+                        </select>
+                    </div>
+                    <div id="oneTimeFields">
+                        <div class="row">
+                            <div class="form-group"><label>📅 تاريخ البداية</label><input type="datetime-local" id="examStartDate"></div>
+                            <div class="form-group"><label>📅 تاريخ النهاية</label><input type="datetime-local" id="examEndDate"></div>
+                        </div>
+                    </div>
+                    <div id="recurringFields" style="display:none;">
+                        <div class="row">
+                            <div class="form-group"><label>🕒 وقت الفتح اليومي</label><input type="time" id="dailyStartTime" value="09:00"></div>
+                            <div class="form-group"><label>🕒 وقت الإغلاق اليومي</label><input type="time" id="dailyEndTime" value="11:00"></div>
+                        </div>
+                        <div class="row">
+                            <div class="form-group"><label>📅 يبدأ التكرار من</label><input type="date" id="recurrenceStartDate"></div>
+                            <div class="form-group"><label>📅 ينتهي التكرار في</label><input type="date" id="recurrenceEndDate"></div>
+                            <div class="form-group" style="flex:0 0 auto;"><label>&nbsp;</label><label><input type="checkbox" id="noEndDate"> لا ينتهي</label></div>
+                        </div>
+                        <div id="weeklyFields" style="display:none;">
+                            <label>📆 أيام الأسبوع</label>
+                            <div class="weekdays-group">
+                                <label><input type="checkbox" class="weekday" value="0"> الأحد</label>
+                                <label><input type="checkbox" class="weekday" value="1"> الإثنين</label>
+                                <label><input type="checkbox" class="weekday" value="2"> الثلاثاء</label>
+                                <label><input type="checkbox" class="weekday" value="3"> الأربعاء</label>
+                                <label><input type="checkbox" class="weekday" value="4"> الخميس</label>
+                                <label><input type="checkbox" class="weekday" value="5"> الجمعة</label>
+                                <label><input type="checkbox" class="weekday" value="6"> السبت</label>
+                            </div>
+                        </div>
+                        <div id="monthlyFields" style="display:none;">
+                            <label>📆 أيام الشهر (أرقام مفصولة بفواصل، مثلاً 1,15)</label>
+                            <div class="month-days-input">
+                                <input type="text" id="monthDays" placeholder="مثال: 1,15" value="1,15">
+                                <label><input type="checkbox" id="lastDayMonth"> آخر يوم في الشهر</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ======= إعدادات متقدمة أخرى ======= -->
+                <div class="settings-section">
+                    <h4>⚙️ إعدادات الاختبار</h4>
+                    <div class="setting-row">
+                        <div class="form-group"><label>عرض النتيجة فوراً</label>
+                            <select id="showResultImmediately">
+                                <option value="true">نعم</option>
+                                <option value="false">لا (تأجيل)</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>جمع البريد الإلكتروني</label>
+                            <select id="collectEmail">
+                                <option value="required">مطلوب</option>
+                                <option value="optional">اختياري</option>
+                                <option value="no">لا يطلب</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>إعادة المحاولة</label>
+                            <select id="allowRetake">
+                                <option value="0">غير مسموح</option>
+                                <option value="1">مرة واحدة</option>
+                                <option value="2">مرتين</option>
+                                <option value="3">ثلاث مرات</option>
+                                <option value="unlimited">غير محدود</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="form-group"><label>وضع عرض الأسئلة</label>
+                            <select id="displayMode">
+                                <option value="all">دفعة واحدة</option>
+                                <option value="one">سؤال تلو الآخر</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>إلزامية الإجابة (للوضع التدرجي)</label>
+                            <select id="requireAnswer">
+                                <option value="true">نعم</option>
+                                <option value="false">لا</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>إظهار الإجابات الصحيحة</label>
+                            <select id="showCorrectAnswers">
+                                <option value="immediate">مباشرة</option>
+                                <option value="after_deadline">بعد انتهاء المهلة</option>
+                                <option value="never">لا يعرض</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="form-group"><label>الحد الأقصى للطلاب (0=غير محدود)</label><input type="number" id="maxStudents" value="0" min="0"></div>
+                        <div class="form-group"><label>كلمة مرور إضافية (اختياري)</label><input type="text" id="examPassword" placeholder="اتركها فارغة إذا لا تريد"></div>
+                    </div>
+                </div>
+
+                <div class="shuffle-option"><input type="checkbox" id="shuffleOptions" checked><label for="shuffleOptions">🔄 ترتيب الخيارات عشوائياً</label></div>
+                <div class="shuffle-option"><input type="checkbox" id="shuffleQuestions" checked><label for="shuffleQuestions">🔀 ترتيب الأسئلة عشوائياً</label></div>
+
+                <button class="btn btn-success" onclick="createExam()">🎯 إنشاء اختبار</button>
+                <div id="examCreationResult"></div>
+            </div>
+
+            <!-- تبويب الاختبارات -->
+            <div id="examsTab" class="panel">
+                <div class="flex-between"><h3>📊 الاختبارات</h3><div><button class="btn btn-info btn-sm" onclick="refreshExams()">🔄 تحديث</button><button class="btn btn-danger btn-sm" onclick="clearAllExams()">🗑️ حذف الكل</button></div></div>
+                <div class="filter-container">
+                    <div class="form-group"><label>🔍 بحث</label><input type="text" id="filterExamSearch" placeholder="بحث..." onkeyup="filterExams()"></div>
+                    <div class="form-group"><label>📚 الموضوع</label><select id="filterExamSubject" onchange="filterExams()"><option value="">-- الكل --</option></select></div>
+                    <div class="form-group"><label>📅 الحالة</label><select id="filterExamStatus" onchange="filterExams()"><option value="">-- الكل --</option><option value="active">✅ نشط</option><option value="upcoming">⏳ قادم</option><option value="expired">❌ منتهي</option></select></div>
+                </div>
+                <div id="examList"></div>
+            </div>
+
+            <!-- تبويب النتائج -->
+            <div id="resultsTab" class="panel">
+                <div class="flex-between"><h3>📈 نتائج الطلاب</h3><button class="btn btn-danger btn-sm" onclick="clearAllResults()">🗑️ حذف الكل</button></div>
+                <div class="filter-container">
+                    <div class="form-group"><label>🔍 بحث باسم الطالب</label><input type="text" id="filterStudentName" placeholder="اسم الطالب..." onkeyup="applyResultsFilters()"></div>
+                    <div class="form-group"><label>📚 الموضوع</label><select id="filterResultSubject" onchange="applyResultsFilters()"><option value="">-- الكل --</option></select></div>
+                </div>
+                <div id="resultsList"></div>
+            </div>
+
+            <!-- تبويب البطاقات -->
+            <div id="flashcardsTab" class="panel">
+                <div class="flex-between"><h3>🃏 مجموعات البطاقات</h3><div><button class="btn btn-success btn-sm" onclick="openCreateFlashcardSet()">➕ إنشاء مجموعة</button><button class="btn btn-info btn-sm" onclick="loadFlashcardSets()">🔄 تحديث</button></div></div>
+                <div class="filter-container">
+                    <div class="form-group"><label>🔍 بحث</label><input type="text" id="filterFlashcardSearch" placeholder="بحث..." onkeyup="filterFlashcardSets()"></div>
+                    <div class="form-group"><label>📚 الموضوع</label><select id="filterFlashcardSubject" onchange="filterFlashcardSets()"><option value="">-- الكل --</option></select></div>
+                </div>
+                <div class="stats-grid" id="flashcardStats">
+                    <div class="stat-card"><h3>📚 المجموعات</h3><div class="number" id="totalFlashcardSets">0</div></div>
+                    <div class="stat-card"><h3>🃏 البطاقات</h3><div class="number" id="totalFlashcardCards">0</div></div>
+                    <div class="stat-card"><h3>👥 جلسات</h3><div class="number" id="totalFlashcardSessions">0</div></div>
+                </div>
+                <div id="flashcardSetsList"></div>
+            </div>
+
+            <!-- تبويب المديرين -->
+            <div id="adminsTab" class="panel">
+                <h3>👥 إدارة المديرين</h3>
+                <div id="adminManagementArea"></div>
+            </div>
+
+            <!-- تبويب السجل -->
+            <div id="logsTab" class="panel">
+                <div class="flex-between"><h3>📋 سجل النشاطات</h3><div><button class="btn btn-danger btn-sm" onclick="clearAllLogs()">🗑️ حذف السجل</button><button class="btn btn-info btn-sm" onclick="loadLogs()">🔄 تحديث</button></div></div>
+                <div id="logsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== MODALS ===== -->
+    <!-- Modal تعديل السؤال -->
+    <div id="editModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"><h3>✏️ تعديل السؤال</h3><span class="close-modal" onclick="closeEditModal()">&times;</span></div>
+            <div id="editForm">
+                <div class="form-group"><label>الموضوع</label><input type="text" id="editSubject"></div>
+                <div class="form-group"><label>اسم الكتاب</label><input type="text" id="editBook"></div>
+                <div class="form-group"><label>اسم الدرس</label><input type="text" id="editLesson"></div>
+                <div class="form-group"><label>نوع السؤال</label><select id="editType"><option value="single">إجابة واحدة</option><option value="multiple">إجابات متعددة</option><option value="truefalse">صح/خطأ</option><option value="fill">ملء الفراغات</option></select></div>
+                <div class="form-group"><label>نص السؤال</label><input type="text" id="editQuestion" style="width:100%;"></div>
+                <div class="form-group"><label>الخيارات (مفصولة بفاصلة)</label><input type="text" id="editOptions" style="width:100%;"></div>
+                <div class="form-group"><label>الإجابة الصحيحة</label><input type="text" id="editAnswer" style="width:100%;"></div>
+                <button class="btn btn-success" onclick="saveEditedQuestion()">💾 حفظ</button>
+                <button class="btn btn-danger" onclick="closeEditModal()" style="margin-right:10px;">❌ إلغاء</button>
+                <div id="editResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal تعديل الاختبار -->
+    <div id="editExamModal" class="modal">
+        <div class="modal-content" style="max-width:950px;">
+            <div class="modal-header"><h3>✏️ تعديل الاختبار</h3><span class="close-modal" onclick="closeEditExamModal()">&times;</span></div>
+            <div id="editExamForm">
+                <div class="form-group"><label>📝 اسم الاختبار</label><input type="text" id="editExamName"></div>
+                <div class="form-group"><label>🔑 الكود</label><div style="display:flex;gap:10px;"><input type="text" id="editExamCode" style="flex:1;"><button class="btn btn-info btn-sm" onclick="generateNewExamCode()">🔄 توليد</button></div></div>
+                <div class="form-group"><label>📚 الموضوع</label><input type="text" id="editExamSubject"></div>
+                <div class="form-group"><label>📖 الدرس</label><input type="text" id="editExamLesson"></div>
+                <div class="form-group"><label>📕 الكتاب</label><input type="text" id="editExamBook"></div>
+                <div class="form-group"><label>⏱️ المدة (دقائق)</label><input type="number" id="editExamDuration" min="1" max="180"></div>
+                <div class="form-group"><label>📊 الدرجة الكلية</label><input type="number" id="editExamTotalScore" min="1"></div>
+
+                <!-- الجدولة في التعديل -->
+                <div class="schedule-group">
+                    <h4>📅 إعدادات الجدولة</h4>
+                    <div class="form-group">
+                        <label>نوع الجدول</label>
+                        <select id="editScheduleType" onchange="toggleEditScheduleFields()">
+                            <option value="one-time">مرة واحدة</option>
+                            <option value="daily">يومي</option>
+                            <option value="weekly">أسبوعي</option>
+                            <option value="monthly">شهري</option>
+                        </select>
+                    </div>
+                    <div id="editOneTimeFields">
+                        <div class="row">
+                            <div class="form-group"><label>📅 تاريخ البداية</label><input type="datetime-local" id="editExamStartDate"></div>
+                            <div class="form-group"><label>📅 تاريخ النهاية</label><input type="datetime-local" id="editExamEndDate"></div>
+                        </div>
+                    </div>
+                    <div id="editRecurringFields" style="display:none;">
+                        <div class="row">
+                            <div class="form-group"><label>🕒 وقت الفتح اليومي</label><input type="time" id="editDailyStartTime"></div>
+                            <div class="form-group"><label>🕒 وقت الإغلاق اليومي</label><input type="time" id="editDailyEndTime"></div>
+                        </div>
+                        <div class="row">
+                            <div class="form-group"><label>📅 يبدأ التكرار من</label><input type="date" id="editRecurrenceStartDate"></div>
+                            <div class="form-group"><label>📅 ينتهي التكرار في</label><input type="date" id="editRecurrenceEndDate"></div>
+                            <div class="form-group" style="flex:0 0 auto;"><label>&nbsp;</label><label><input type="checkbox" id="editNoEndDate"> لا ينتهي</label></div>
+                        </div>
+                        <div id="editWeeklyFields" style="display:none;">
+                            <label>📆 أيام الأسبوع</label>
+                            <div class="weekdays-group">
+                                <label><input type="checkbox" class="edit-weekday" value="0"> الأحد</label>
+                                <label><input type="checkbox" class="edit-weekday" value="1"> الإثنين</label>
+                                <label><input type="checkbox" class="edit-weekday" value="2"> الثلاثاء</label>
+                                <label><input type="checkbox" class="edit-weekday" value="3"> الأربعاء</label>
+                                <label><input type="checkbox" class="edit-weekday" value="4"> الخميس</label>
+                                <label><input type="checkbox" class="edit-weekday" value="5"> الجمعة</label>
+                                <label><input type="checkbox" class="edit-weekday" value="6"> السبت</label>
+                            </div>
+                        </div>
+                        <div id="editMonthlyFields" style="display:none;">
+                            <label>📆 أيام الشهر (أرقام مفصولة بفواصل)</label>
+                            <div class="month-days-input">
+                                <input type="text" id="editMonthDays" placeholder="مثال: 1,15">
+                                <label><input type="checkbox" id="editLastDayMonth"> آخر يوم</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- إعدادات متقدمة للتعديل -->
+                <div class="settings-section">
+                    <h4>⚙️ إعدادات الاختبار</h4>
+                    <div class="setting-row">
+                        <div class="form-group"><label>عرض النتيجة فوراً</label>
+                            <select id="editShowResultImmediately">
+                                <option value="true">نعم</option>
+                                <option value="false">لا</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>جمع البريد الإلكتروني</label>
+                            <select id="editCollectEmail">
+                                <option value="required">مطلوب</option>
+                                <option value="optional">اختياري</option>
+                                <option value="no">لا يطلب</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>إعادة المحاولة</label>
+                            <select id="editAllowRetake">
+                                <option value="0">غير مسموح</option>
+                                <option value="1">مرة واحدة</option>
+                                <option value="2">مرتين</option>
+                                <option value="3">ثلاث مرات</option>
+                                <option value="unlimited">غير محدود</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="form-group"><label>وضع عرض الأسئلة</label>
+                            <select id="editDisplayMode">
+                                <option value="all">دفعة واحدة</option>
+                                <option value="one">سؤال تلو الآخر</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>إلزامية الإجابة</label>
+                            <select id="editRequireAnswer">
+                                <option value="true">نعم</option>
+                                <option value="false">لا</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>إظهار الإجابات الصحيحة</label>
+                            <select id="editShowCorrectAnswers">
+                                <option value="immediate">مباشرة</option>
+                                <option value="after_deadline">بعد انتهاء المهلة</option>
+                                <option value="never">لا يعرض</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="setting-row">
+                        <div class="form-group"><label>الحد الأقصى للطلاب</label><input type="number" id="editMaxStudents" min="0"></div>
+                        <div class="form-group"><label>كلمة مرور إضافية</label><input type="text" id="editExamPassword"></div>
+                    </div>
+                </div>
+
+                <div class="shuffle-option"><input type="checkbox" id="editShuffleOptions"><label>🔄 ترتيب الخيارات عشوائياً</label></div>
+                <div class="shuffle-option"><input type="checkbox" id="editShuffleQuestions"><label>🔀 ترتيب الأسئلة عشوائياً</label></div>
+
+                <hr>
+                <div class="flex-between"><h4>📝 إدارة الأسئلة</h4><div><button class="btn btn-success btn-sm" onclick="addQuestionToExam()">➕ إضافة</button><button class="btn btn-danger btn-sm" onclick="removeSelectedExamQuestions()">🗑️ حذف المحدد</button></div></div>
+                <div id="editExamQuestionsList" style="max-height:300px;overflow-y:auto;margin:10px 0;"></div>
+                <hr>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;"><button class="btn btn-success" onclick="saveExamChanges()">💾 حفظ</button><button class="btn btn-danger" onclick="closeEditExamModal()">❌ إلغاء</button></div>
+                <div id="editExamResult"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal عرض تفاصيل النتيجة -->
+    <div id="resultModal" class="modal">
+        <div class="modal-content" style="max-width:800px;">
+            <div class="modal-header"><h3>📋 تفاصيل النتيجة</h3><span class="close-modal" onclick="closeResultModal()">&times;</span></div>
+            <div id="resultDetails"></div>
+        </div>
+    </div>
+
+    <!-- Modal إنشاء مجموعة بطاقات -->
+    <div id="createFlashcardModal" class="modal">
+        <div class="modal-content" style="max-width:950px;">
+            <div class="modal-header">
+                <h3>🃏 إنشاء مجموعة بطاقات متقدمة</h3>
+                <span class="close-modal" onclick="closeCreateFlashcardModal()">&times;</span>
+            </div>
+            <div id="createFlashcardForm">
+                <div class="form-group">
+                    <label>📝 اسم المجموعة <span style="color:#fc8181;">*</span></label>
+                    <input type="text" id="flashcardSetName" placeholder="مثال: مجموعة الرياضيات - الفصل الأول">
+                </div>
+                <div class="form-group">
+                    <label>📝 وصف المجموعة</label>
+                    <input type="text" id="flashcardSetDescription" placeholder="وصف مختصر للمجموعة">
+                </div>
+                <hr>
+                <h4>📚 اختيار الدروس</h4>
+                <div id="flashcardLessonSelector" class="lesson-checkbox-grid"></div>
+                <div class="form-group" style="margin-top:15px;">
+                    <label>📊 عدد البطاقات</label>
+                    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+                        <input type="number" id="flashcardCardCount" value="10" min="1" max="100" style="width:120px;">
+                        <button class="btn btn-info btn-sm" onclick="setFlashcardCount('all')">📚 استخدام الكل</button>
+                        <span id="flashcardTotalAvailable" style="color:#718096; font-size:14px;">(متاح: 0 سؤال)</span>
+                    </div>
+                </div>
+                <hr>
+                <div class="settings-tabs">
+                    <button class="active" onclick="switchSettingsTab('create', 'mastery')">🏆 الإتقان</button>
+                    <button onclick="switchSettingsTab('create', 'repetition')">🔄 التكرار</button>
+                    <button onclick="switchSettingsTab('create', 'session')">📊 الجلسة</button>
+                    <button onclick="switchSettingsTab('create', 'advanced')">⚙️ متقدم</button>
+                    <button onclick="switchSettingsTab('create', 'motivation')">⭐ تحفيز</button>
+                </div>
+                <div id="createSettingsMastery" class="settings-panel active">
+                    <div class="settings-section">
+                        <h4>🏆 إعدادات الإتقان</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>عدد الإجابات الصحيحة للإتقان</label>
+                                <select id="flashcardMasteryCount">
+                                    <option value="1">1 مرة</option>
+                                    <option value="2" selected>2 مرات</option>
+                                    <option value="3">3 مرات</option>
+                                    <option value="5">5 مرات</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>نوع الإتقان</label>
+                                <select id="flashcardMasteryType">
+                                    <option value="consecutive" selected>متتالية</option>
+                                    <option value="total">إجمالي (غير متتالية)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>الحد الأقصى للمحاولات</label>
+                                <select id="flashcardMaxAttempts">
+                                    <option value="0">غير محدود</option>
+                                    <option value="3">3 محاولات</option>
+                                    <option value="5">5 محاولات</option>
+                                    <option value="10">10 محاولات</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="tooltip">💡 عدد المرات التي يجب أن يجيب فيها الطالب بشكل صحيح حتى تُعتبر البطاقة متقنة</div>
+                    </div>
+                </div>
+                <div id="createSettingsRepetition" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>🔄 إعدادات التكرار</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>✅ تكرار الصحيحة</label>
+                                <input type="number" id="flashcardCorrectRepeat" value="10" min="1" max="50">
+                                <span style="font-size:13px; color:#718096;">بطاقة</span>
+                            </div>
+                            <div class="form-group">
+                                <label>❌ تكرار الخاطئة</label>
+                                <input type="number" id="flashcardWrongRepeat" value="3" min="1" max="50">
+                                <span style="font-size:13px; color:#718096;">بطاقات</span>
+                            </div>
+                            <div class="form-group">
+                                <label>الحد الأقصى للتكرار</label>
+                                <select id="flashcardMaxRepetitions">
+                                    <option value="0">غير محدود</option>
+                                    <option value="5">5 مرات</option>
+                                    <option value="10">10 مرات</option>
+                                    <option value="20">20 مرة</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="tooltip">💡 البطاقات الصحيحة تظهر بعد X بطاقة، والخاطئة بعد Y بطاقة</div>
+                    </div>
+                </div>
+                <div id="createSettingsSession" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>📊 إعدادات الجلسة</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>الحد الأقصى للبطاقات في الجلسة</label>
+                                <select id="flashcardSessionMax">
+                                    <option value="10">10 بطاقات</option>
+                                    <option value="20">20 بطاقة</option>
+                                    <option value="50" selected>50 بطاقة</option>
+                                    <option value="100">100 بطاقة</option>
+                                    <option value="0">غير محدود</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="flashcardShowAnswerImmediately" checked> ✅ إظهار الإجابة فوراً</label>
+                            <label><input type="checkbox" id="flashcardShowCorrectAfterWrong" checked> ✅ إظهار الإجابة الصحيحة بعد الخطأ</label>
+                            <label><input type="checkbox" id="flashcardShowProgress" checked> 📊 إظهار شريط التقدم</label>
+                        </div>
+                    </div>
+                </div>
+                <div id="createSettingsAdvanced" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>⚙️ إعدادات متقدمة</h4>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="flashcardSpacedRepetition"> 🧠 تفعيل التكرار المتباعد (خوارزمية ذكية)</label>
+                            <label><input type="checkbox" id="flashcardShuffleQuestions" checked> 🔀 توزيع البطاقات عشوائياً</label>
+                            <label><input type="checkbox" id="flashcardShuffleOptions" checked> 🔄 خلط الخيارات في كل ظهور</label>
+                            <label><input type="checkbox" id="flashcardAutoAdapt" checked> 📈 تكيف تلقائي حسب الأداء</label>
+                        </div>
+                        <div class="tooltip">💡 التكرار المتباعد: يستخدم خوارزمية ذكية لتحديد موعد ظهور البطاقة بناءً على أداء الطالب</div>
+                    </div>
+                </div>
+                <div id="createSettingsMotivation" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>⭐ إعدادات التحفيز</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>نقاط الإجابة الصحيحة</label>
+                                <input type="number" id="flashcardPointsCorrect" value="5" min="0" max="50" style="width:80px;">
+                            </div>
+                            <div class="form-group">
+                                <label>نقاط الإجابة الخاطئة</label>
+                                <input type="number" id="flashcardPointsWrong" value="0" min="0" max="50" style="width:80px;">
+                            </div>
+                            <div class="form-group">
+                                <label>مكافأة الإتقان</label>
+                                <input type="number" id="flashcardPointsMastery" value="10" min="0" max="100" style="width:80px;">
+                            </div>
+                        </div>
+                        <div class="tooltip">💡 نقاط تحفيزية لتشجيع الطلاب على الاستمرار في التعلم</div>
+                    </div>
+                </div>
+                <hr>
+                <div class="flex-between">
+                    <h4>📋 معاينة البطاقات</h4>
+                    <span id="flashcardPreviewCount" style="color:#718096;">0 بطاقة</span>
+                </div>
+                <div id="flashcardPreview" class="flashcard-preview">
+                    <p style="color:#718096;">اختر الدروس لعرض المعاينة</p>
+                </div>
+                <div style="margin-top:20px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-success" onclick="createFlashcardSet()">🚀 إنشاء المجموعة</button>
+                    <button class="btn btn-warning" onclick="resetFlashcardSettings()">🔄 استعادة الافتراضية</button>
+                    <button class="btn btn-danger" onclick="closeCreateFlashcardModal()">❌ إلغاء</button>
+                </div>
+                <div id="flashcardCreateResult" style="margin-top:15px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal تعديل مجموعة بطاقات -->
+    <div id="editFlashcardModal" class="modal">
+        <div class="modal-content" style="max-width:950px;">
+            <div class="modal-header">
+                <h3>✏️ تعديل مجموعة البطاقات</h3>
+                <span class="close-modal" onclick="closeEditFlashcardModal()">&times;</span>
+            </div>
+            <div id="editFlashcardForm">
+                <div class="form-group">
+                    <label>📝 اسم المجموعة</label>
+                    <input type="text" id="editFlashcardSetName">
+                </div>
+                <div class="form-group">
+                    <label>📝 وصف المجموعة</label>
+                    <input type="text" id="editFlashcardSetDescription">
+                </div>
+                <div class="form-group">
+                    <label>🔑 كود المجموعة</label>
+                    <div style="display:flex; gap:10px;">
+                        <input type="text" id="editFlashcardCode" style="flex:1;">
+                        <button class="btn btn-info btn-sm" onclick="generateFlashcardCode()" style="width:auto;">🔄 توليد</button>
+                    </div>
+                </div>
+                <hr>
+                <div class="settings-tabs">
+                    <button class="active" onclick="switchSettingsTab('edit', 'mastery')">🏆 الإتقان</button>
+                    <button onclick="switchSettingsTab('edit', 'repetition')">🔄 التكرار</button>
+                    <button onclick="switchSettingsTab('edit', 'session')">📊 الجلسة</button>
+                    <button onclick="switchSettingsTab('edit', 'advanced')">⚙️ متقدم</button>
+                    <button onclick="switchSettingsTab('edit', 'motivation')">⭐ تحفيز</button>
+                </div>
+                <div id="editSettingsMastery" class="settings-panel active">
+                    <div class="settings-section">
+                        <h4>🏆 إعدادات الإتقان</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>عدد الإجابات الصحيحة للإتقان</label>
+                                <select id="editFlashcardMasteryCount">
+                                    <option value="1">1 مرة</option>
+                                    <option value="2" selected>2 مرات</option>
+                                    <option value="3">3 مرات</option>
+                                    <option value="5">5 مرات</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>نوع الإتقان</label>
+                                <select id="editFlashcardMasteryType">
+                                    <option value="consecutive" selected>متتالية</option>
+                                    <option value="total">إجمالي</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>الحد الأقصى للمحاولات</label>
+                                <select id="editFlashcardMaxAttempts">
+                                    <option value="0">غير محدود</option>
+                                    <option value="3">3 محاولات</option>
+                                    <option value="5">5 محاولات</option>
+                                    <option value="10">10 محاولات</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="editSettingsRepetition" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>🔄 إعدادات التكرار</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>✅ تكرار الصحيحة</label>
+                                <input type="number" id="editFlashcardCorrectRepeat" value="10" min="1" max="50" style="width:80px;">
+                                <span style="font-size:13px;">بطاقة</span>
+                            </div>
+                            <div class="form-group">
+                                <label>❌ تكرار الخاطئة</label>
+                                <input type="number" id="editFlashcardWrongRepeat" value="3" min="1" max="50" style="width:80px;">
+                                <span style="font-size:13px;">بطاقات</span>
+                            </div>
+                            <div class="form-group">
+                                <label>الحد الأقصى للتكرار</label>
+                                <select id="editFlashcardMaxRepetitions">
+                                    <option value="0">غير محدود</option>
+                                    <option value="5">5 مرات</option>
+                                    <option value="10">10 مرات</option>
+                                    <option value="20">20 مرة</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="editSettingsSession" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>📊 إعدادات الجلسة</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>الحد الأقصى للبطاقات</label>
+                                <select id="editFlashcardSessionMax">
+                                    <option value="10">10 بطاقات</option>
+                                    <option value="20">20 بطاقة</option>
+                                    <option value="50" selected>50 بطاقة</option>
+                                    <option value="100">100 بطاقة</option>
+                                    <option value="0">غير محدود</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="editFlashcardShowAnswerImmediately"> ✅ إظهار الإجابة فوراً</label>
+                            <label><input type="checkbox" id="editFlashcardShowCorrectAfterWrong"> ✅ إظهار الإجابة الصحيحة بعد الخطأ</label>
+                            <label><input type="checkbox" id="editFlashcardShowProgress"> 📊 إظهار شريط التقدم</label>
+                        </div>
+                    </div>
+                </div>
+                <div id="editSettingsAdvanced" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>⚙️ إعدادات متقدمة</h4>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" id="editFlashcardSpacedRepetition"> 🧠 تفعيل التكرار المتباعد</label>
+                            <label><input type="checkbox" id="editFlashcardShuffleQuestions"> 🔀 توزيع عشوائي</label>
+                            <label><input type="checkbox" id="editFlashcardShuffleOptions"> 🔄 خلط الخيارات</label>
+                            <label><input type="checkbox" id="editFlashcardAutoAdapt"> 📈 تكيف تلقائي</label>
+                        </div>
+                    </div>
+                </div>
+                <div id="editSettingsMotivation" class="settings-panel">
+                    <div class="settings-section">
+                        <h4>⭐ إعدادات التحفيز</h4>
+                        <div class="setting-row">
+                            <div class="form-group">
+                                <label>نقاط الصحيحة</label>
+                                <input type="number" id="editFlashcardPointsCorrect" value="5" min="0" max="50" style="width:80px;">
+                            </div>
+                            <div class="form-group">
+                                <label>نقاط الخاطئة</label>
+                                <input type="number" id="editFlashcardPointsWrong" value="0" min="0" max="50" style="width:80px;">
+                            </div>
+                            <div class="form-group">
+                                <label>مكافأة الإتقان</label>
+                                <input type="number" id="editFlashcardPointsMastery" value="10" min="0" max="100" style="width:80px;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <hr>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-success" onclick="saveFlashcardChanges()">💾 حفظ التغييرات</button>
+                    <button class="btn btn-warning" onclick="resetEditFlashcardSettings()">🔄 استعادة الافتراضية</button>
+                    <button class="btn btn-danger" onclick="closeEditFlashcardModal()">❌ إلغاء</button>
+                </div>
+                <div id="editFlashcardResult" style="margin-top:15px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // FIREBASE CONFIG
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyB6zuZYQ5lMa9Mzla1YoMaZhYWsMTjP1aY",
+            authDomain: "mufaser-c0d23.firebaseapp.com",
+            projectId: "mufaser-c0d23",
+            storageBucket: "mufaser-c0d23.firebasestorage.app",
+            messagingSenderId: "958065875554",
+            appId: "1:958065875554:web:38c7ccfddb7e6338d30f3b"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        // ============================================================
+        // GLOBAL VARIABLES
+        // ============================================================
+        let currentAdmin = '';
+        let currentAdminRole = '';
+        let editingQuestionId = null;
+        let editingExamId = null;
+        let editingFlashcardId = null;
+        let allQuestions = [];
+        let allExams = [];
+        let allResults = [];
+        let allLogs = [];
+        let allFlashcardSets = [];
+        let selectedQuestions = new Set();
+        let selectedExamQuestions = new Set();
+        let flashcardLessonSelection = {};
+
+        // ============================================================
+        // ADMIN LOGIN & LOGOUT
+        // ============================================================
+        function adminLogin() {
+            const username = document.getElementById('adminUsername').value.trim();
+            const password = document.getElementById('adminPassword').value.trim();
+
+            if (!username || !password) {
+                showMessage('loginMessage', '❌ الرجاء إدخال اسم المستخدم وكلمة المرور', 'error');
+                return;
+            }
+
+            db.collection('admins')
+                .where('username', '==', username)
+                .where('password', '==', password)
+                .get()
+                .then(snapshot => {
+                    if (snapshot.empty) {
+                        showMessage('loginMessage', '❌ اسم المستخدم أو كلمة المرور غير صحيحة', 'error');
+                        return;
+                    }
+
+                    const doc = snapshot.docs[0];
+                    const adminData = doc.data();
+                    currentAdmin = username;
+                    currentAdminRole = adminData.role || 'admin';
+
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('adminPanel').classList.remove('hidden');
+                    document.getElementById('adminNameDisplay').textContent = `👤 ${username}`;
+                    document.getElementById('loginMessage').innerHTML = '';
+
+                    const roleNames = { 'super_admin': '👑 مالك', 'admin': '🔑 مدير' };
+                    document.getElementById('adminRoleDisplay').textContent = `الدور: ${roleNames[currentAdminRole] || 'مدير'}`;
+
+                    const badge = document.getElementById('adminRoleBadge');
+                    if (currentAdminRole === 'super_admin') {
+                        badge.textContent = '👑 مالك';
+                        badge.className = 'role-badge super-admin';
+                    } else {
+                        badge.textContent = '🔑 مدير';
+                        badge.className = 'role-badge admin';
+                    }
+
+                    const adminsTabBtn = document.getElementById('adminsTabBtn');
+                    const logsTabBtn = document.getElementById('logsTabBtn');
+                    if (currentAdminRole === 'super_admin') {
+                        adminsTabBtn.style.display = 'block';
+                        logsTabBtn.style.display = 'block';
+                    } else {
+                        adminsTabBtn.style.display = 'none';
+                        logsTabBtn.style.display = 'none';
+                        if (document.getElementById('adminsTab').classList.contains('active')) showTab('questions');
+                        if (document.getElementById('logsTab').classList.contains('active')) showTab('questions');
+                    }
+
+                    loadAllData();
+                })
+                .catch(error => {
+                    showMessage('loginMessage', '❌ خطأ في الاتصال: ' + error.message, 'error');
+                });
+        }
+
+        function logoutAdmin() {
+            currentAdmin = '';
+            currentAdminRole = '';
+            document.getElementById('adminPanel').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('adminUsername').value = '';
+            document.getElementById('adminPassword').value = '';
+            document.getElementById('loginMessage').innerHTML = '';
+        }
+
+        // ============================================================
+        // UTILITY FUNCTIONS
+        // ============================================================
+        function showMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            if (el) el.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        function hasPermission(action) {
+            if (currentAdminRole === 'super_admin') return true;
+            const adminPermissions = ['manage_questions', 'create_exams', 'view_results', 'manage_exams', 'manage_flashcards'];
+            return adminPermissions.includes(action);
+        }
+
+        function showTab(tabName) {
+            if (tabName === 'admins' && currentAdminRole !== 'super_admin') {
+                showMessage('adminsList', '⛔ ليس لديك صلاحية', 'error');
+                return;
+            }
+            if (tabName === 'logs' && currentAdminRole !== 'super_admin') {
+                showMessage('logsList', '⛔ ليس لديك صلاحية', 'error');
+                return;
+            }
+
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab button').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName + 'Tab').classList.add('active');
+
+            document.querySelectorAll('.tab button').forEach(b => {
+                const names = {
+                    'questions': '📝 بنك الأسئلة',
+                    'create': '📋 إنشاء اختبار',
+                    'exams': '📊 الاختبارات',
+                    'results': '📈 النتائج',
+                    'flashcards': '🃏 البطاقات',
+                    'admins': '👥 المديرين',
+                    'logs': '📋 السجل'
+                };
+                if (b.textContent.includes(names[tabName] || tabName)) b.classList.add('active');
+            });
+
+            if (tabName === 'questions') refreshQuestions();
+            if (tabName === 'results') loadResults();
+            if (tabName === 'admins') loadAdminManagement();
+            if (tabName === 'exams') loadAllExams();
+            if (tabName === 'logs') loadLogs();
+            if (tabName === 'flashcards') loadFlashcardSets();
+        }
+
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function shuffleQuestionOptions(question) {
+            if (question.type !== 'single' && question.type !== 'multiple') return question;
+            const options = [...question.options];
+            const answer = question.answer;
+            const pairs = options.map((text, index) => ({
+                text: text,
+                isCorrect: Array.isArray(answer) ? answer.includes(index) : answer === index
+            }));
+            const shuffledPairs = shuffleArray(pairs);
+            const newOptions = shuffledPairs.map(p => p.text);
+            let newAnswer;
+            if (Array.isArray(answer)) {
+                newAnswer = shuffledPairs.map((p, idx) => p.isCorrect ? idx : -1).filter(idx => idx !== -1);
+            } else {
+                newAnswer = shuffledPairs.findIndex(p => p.isCorrect);
+            }
+            return { ...question, options: newOptions, answer: newAnswer };
+        }
+
+        function generateFlashcardCode() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            const numbers = '0123456789';
+            let code = 'FC';
+            for (let i = 0; i < 4; i++) {
+                code += i < 2 ? letters.charAt(Math.floor(Math.random() * letters.length)) :
+                    numbers.charAt(Math.floor(Math.random() * numbers.length));
+            }
+            return code;
+        }
+
+        function generateExamCode() {
+            const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+            const numbers = '0123456789';
+            let code = '';
+            code += letters.charAt(Math.floor(Math.random() * letters.length));
+            for (let i = 0; i < 5; i++) code += numbers.charAt(Math.floor(Math.random() * numbers.length));
+            return code;
+        }
+
+        function logAdminActivity(action, details = '') {
+            if (!currentAdmin) return;
+            db.collection('admin_logs').add({
+                adminName: currentAdmin,
+                adminRole: currentAdminRole,
+                action: action,
+                details: details,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            }).catch(err => console.warn('فشل تسجيل النشاط:', err));
+        }
+
+        // ============================================================
+        // LOAD ALL DATA
+        // ============================================================
+        function loadAllData() {
+            loadAllQuestions();
+            loadAllExams();
+            loadResults();
+            loadAdmins();
+            loadSubjects();
+            loadFlashcardSets();
+            loadLogs();
+        }
+
+        // ============================================================
+        // QUESTIONS FUNCTIONS
+        // ============================================================
+        function loadAllQuestions() {
+            db.collection('questions').orderBy('subject').get()
+                .then(snapshot => {
+                    allQuestions = [];
+                    snapshot.forEach(doc => allQuestions.push({ id: doc.id, ...doc.data() }));
+                    loadFilterOptions();
+                    applyFilters();
+                    updateStatistics();
+                    updateFlashcardLessonSelector();
+                })
+                .catch(error => console.error('خطأ:', error));
+        }
+
+        function loadFilterOptions() {
+            const subjects = new Set(),
+                books = new Set(),
+                lessons = new Set(),
+                types = new Set();
+            allQuestions.forEach(q => {
+                if (q.subject) subjects.add(q.subject);
+                if (q.book) books.add(q.book);
+                if (q.lesson) lessons.add(q.lesson);
+                if (q.type) types.add(q.type);
+            });
+            const typeNames = { 'single': 'إجابة واحدة', 'multiple': 'إجابات متعددة', 'truefalse': 'صح/خطأ', 'fill': 'ملء الفراغات' };
+
+            ['filterSubject', 'filterBook', 'filterLesson', 'filterType'].forEach(id => {
+                const el = document.getElementById(id);
+                const val = el.value;
+                el.innerHTML = `<option value="">-- الكل --</option>`;
+                const data = id === 'filterSubject' ? subjects : id === 'filterBook' ? books : id === 'filterLesson' ?
+                    lessons : types;
+                data.forEach(item => {
+                    el.innerHTML += `<option value="${item}">${typeNames[item] || item}</option>`;
+                });
+                el.value = val;
+            });
+        }
+
+        function updateStatistics() {
+            const total = allQuestions.length;
+            const subjects = new Set(),
+                books = new Set(),
+                lessons = new Set();
+            allQuestions.forEach(q => {
+                if (q.subject) subjects.add(q.subject);
+                if (q.book) books.add(q.book);
+                if (q.lesson) lessons.add(q.lesson);
+            });
+            document.getElementById('totalQuestions').textContent = total;
+            document.getElementById('totalSubjects').textContent = subjects.size;
+            document.getElementById('totalBooks').textContent = books.size;
+            document.getElementById('totalLessons').textContent = lessons.size;
+        }
+
+        function applyFilters() {
+            const subject = document.getElementById('filterSubject').value;
+            const book = document.getElementById('filterBook').value;
+            const lesson = document.getElementById('filterLesson').value;
+            const type = document.getElementById('filterType').value;
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+
+            let filtered = allQuestions;
+            if (subject) filtered = filtered.filter(q => q.subject === subject);
+            if (book) filtered = filtered.filter(q => q.book === book);
+            if (lesson) filtered = filtered.filter(q => q.lesson === lesson);
+            if (type) filtered = filtered.filter(q => q.type === type);
+            if (search) filtered = filtered.filter(q => q.question.toLowerCase().includes(search) || (q.options && q.options
+                    .some(o => o.toLowerCase().includes(search))));
+
+            displayQuestions(filtered);
+            updateSelectedCount();
+        }
+
+        function displayQuestions(questions) {
+            const container = document.getElementById('savedQuestions');
+            if (questions.length === 0) {
+                container.innerHTML = '<p style="color:#718096;">📭 لا توجد أسئلة</p>';
+                return;
+            }
+            const typeNames = { 'single': 'إجابة واحدة', 'multiple': 'إجابات متعددة', 'truefalse': 'صح/خطأ', 'fill': 'ملء الفراغات' };
+            let html = '';
+            questions.forEach(q => {
+                let answerDisplay = q.answer;
+                if (Array.isArray(q.answer)) answerDisplay = q.answer.map(a => typeof a === 'number' ? q.options[a] : a)
+                    .join(', ');
+                else if (typeof q.answer === 'number') answerDisplay = q.options[q.answer] || q.answer;
+                const isSelected = selectedQuestions.has(q.id);
+                html += `<div class="question-item ${isSelected?'selected':''}" id="q_${q.id}">
+                    <div class="checkbox-wrapper">
+                        <input type="checkbox" class="question-checkbox" data-id="${q.id}" ${isSelected?'checked':''} onchange="toggleQuestion('${q.id}')">
+                        <div style="flex:1;">
+                            <strong>📚 ${q.subject}</strong> - ${q.book} - ${q.lesson}
+                            <span class="type-badge ${q.type}">${typeNames[q.type]||q.type}</span><br>
+                            <strong>السؤال:</strong> ${q.question}<br>
+                            <small>📌 الخيارات: ${q.options.join(', ')}</small><br>
+                            <div class="answer-box">✅ الإجابة: ${answerDisplay}</div>
+                            <div class="actions">
+                                <button class="btn btn-warning btn-xs" onclick="openEditModal('${q.id}')">✏️</button>
+                                <button class="btn btn-danger btn-xs" onclick="deleteQuestion('${q.id}')">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function toggleQuestion(id) {
+            selectedQuestions.has(id) ? selectedQuestions.delete(id) : selectedQuestions.add(id);
+            updateSelectedCount();
+            applyFilters();
+        }
+
+        function updateSelectedCount() {
+            document.getElementById('selectedCount').textContent = selectedQuestions.size;
+        }
+
+        function selectAllQuestions() {
+            const filtered = getFilteredQuestions();
+            filtered.forEach(q => selectedQuestions.add(q.id));
+            updateSelectedCount();
+            applyFilters();
+        }
+
+        function deselectAllQuestions() {
+            selectedQuestions.clear();
+            updateSelectedCount();
+            applyFilters();
+        }
+
+        function getFilteredQuestions() {
+            const subject = document.getElementById('filterSubject').value;
+            const book = document.getElementById('filterBook').value;
+            const lesson = document.getElementById('filterLesson').value;
+            const type = document.getElementById('filterType').value;
+            const search = document.getElementById('filterSearch').value.toLowerCase();
+            let filtered = allQuestions;
+            if (subject) filtered = filtered.filter(q => q.subject === subject);
+            if (book) filtered = filtered.filter(q => q.book === book);
+            if (lesson) filtered = filtered.filter(q => q.lesson === lesson);
+            if (type) filtered = filtered.filter(q => q.type === type);
+            if (search) filtered = filtered.filter(q => q.question.toLowerCase().includes(search) || (q.options && q.options
+                    .some(o => o.toLowerCase().includes(search))));
+            return filtered;
+        }
+
+        function deleteSelectedQuestions() {
+            if (!hasPermission('manage_questions')) return showMessage('savedQuestions', '⛔ لا صلاحية', 'error');
+            const count = selectedQuestions.size;
+            if (count === 0) return showMessage('savedQuestions', '⚠️ لم يتم اختيار أي سؤال', 'warning');
+            if (!confirm(`⚠️ حذف ${count} سؤال؟`)) return;
+            const batch = db.batch();
+            selectedQuestions.forEach(id => batch.delete(db.collection('questions').doc(id)));
+            batch.commit().then(() => {
+                logAdminActivity('delete_questions', `حذف ${count} سؤال`);
+                selectedQuestions.clear();
+                loadAllQuestions();
+                showMessage('savedQuestions', `✅ تم حذف ${count} سؤال`, 'success');
+            }).catch(error => showMessage('savedQuestions', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function refreshQuestions() { loadAllQuestions();
+            showMessage('savedQuestions', '🔄 تم التحديث', 'info');
+            setTimeout(() => document.getElementById('savedQuestions').innerHTML = '', 1000); }
+
+        function deleteQuestion(id) {
+            if (!hasPermission('manage_questions')) return showMessage('savedQuestions', '⛔ لا صلاحية', 'error');
+            if (!confirm('حذف السؤال؟')) return;
+            db.collection('questions').doc(id).delete().then(() => {
+                logAdminActivity('delete_question', `حذف سؤال: ${id}`);
+                selectedQuestions.delete(id);
+                loadAllQuestions();
+                showMessage('savedQuestions', '✅ تم الحذف', 'success');
+            });
+        }
+
+        function clearAllQuestions() {
+            if (!hasPermission('manage_questions')) return showMessage('savedQuestions', '⛔ لا صلاحية', 'error');
+            if (!confirm('⚠️ حذف جميع الأسئلة؟')) return;
+            db.collection('questions').get().then(snapshot => {
+                const batch = db.batch();
+                snapshot.forEach(doc => batch.delete(doc.ref));
+                return batch.commit();
+            }).then(() => {
+                logAdminActivity('clear_questions', 'مسح جميع الأسئلة');
+                selectedQuestions.clear();
+                loadAllQuestions();
+                showMessage('savedQuestions', '✅ تم حذف الكل', 'success');
+            });
+        }
+
+        function openEditModal(id) {
+            if (!hasPermission('manage_questions')) return showMessage('editResult', '⛔ لا صلاحية', 'error');
+            editingQuestionId = id;
+            db.collection('questions').doc(id).get().then(doc => {
+                if (!doc.exists) return;
+                const q = doc.data();
+                document.getElementById('editSubject').value = q.subject || '';
+                document.getElementById('editBook').value = q.book || '';
+                document.getElementById('editLesson').value = q.lesson || '';
+                document.getElementById('editType').value = q.type || 'single';
+                document.getElementById('editQuestion').value = q.question || '';
+                document.getElementById('editOptions').value = q.options ? q.options.join(', ') : '';
+                let ans = q.answer;
+                if (Array.isArray(ans)) ans = typeof ans[0] === 'number' ? ans.map(a => a + 1).join(', ') : ans.join(', ');
+                else if (typeof ans === 'number') ans = (ans + 1).toString();
+                document.getElementById('editAnswer').value = ans || '';
+                document.getElementById('editModal').style.display = 'block';
+                document.getElementById('editResult').innerHTML = '';
+            });
+        }
+
+        function closeEditModal() { document.getElementById('editModal').style.display = 'none';
+            editingQuestionId = null; }
+
+        function saveEditedQuestion() {
+            if (!hasPermission('manage_questions') || !editingQuestionId) return;
+            const subject = document.getElementById('editSubject').value.trim();
+            const book = document.getElementById('editBook').value.trim();
+            const lesson = document.getElementById('editLesson').value.trim();
+            const type = document.getElementById('editType').value;
+            const question = document.getElementById('editQuestion').value.trim();
+            const optionsText = document.getElementById('editOptions').value.trim();
+            const answerText = document.getElementById('editAnswer').value.trim();
+            if (!subject || !book || !lesson || !question || !optionsText || !answerText)
+                return showMessage('editResult', '❌ ملء جميع الحقول', 'error');
+
+            const options = optionsText.split(',').map(o => o.trim()).filter(o => o);
+            let answer = null;
+            if (type === 'single') {
+                const idx = parseInt(answerText) - 1;
+                if (isNaN(idx) || idx < 0 || idx >= options.length) return showMessage('editResult',
+                    `❌ رقم الإجابة بين 1-${options.length}`, 'error');
+                answer = idx;
+            } else if (type === 'multiple') {
+                const nums = answerText.split(',').map(n => parseInt(n.trim()) - 1);
+                const valid = nums.filter(n => !isNaN(n) && n >= 0 && n < options.length);
+                if (valid.length === 0) return showMessage('editResult', '❌ أرقام غير صحيحة', 'error');
+                answer = valid;
+            } else if (type === 'truefalse') {
+                const a = answerText.toLowerCase().trim();
+                if (a === 'صح' || a === 'صحيح') answer = 0;
+                else if (a === 'خطأ' || a === 'غلط') answer = 1;
+                else return showMessage('editResult', '❌ الإجابة "صح" أو "خطأ"', 'error');
+            } else if (type === 'fill') {
+                const answers = answerText.split(',').map(a => a.trim()).filter(a => a);
+                const blanks = question.match(/\.{3,}/g);
+                if (blanks && answers.length !== blanks.length) return showMessage('editResult',
+                    `❌ عدد الكلمات لا يتطابق (${answers.length} vs ${blanks.length})`, 'error');
+                answer = answers;
+            }
+
+            db.collection('questions').doc(editingQuestionId).update({
+                subject,
+                book,
+                lesson,
+                type,
+                question,
+                options,
+                answer,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                logAdminActivity('edit_question', `تعديل سؤال: ${editingQuestionId}`);
+                showMessage('editResult', '✅ تم الحفظ', 'success');
+                setTimeout(() => { closeEditModal();
+                    loadAllQuestions(); }, 1500);
+            }).catch(error => showMessage('editResult', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function importQuestions() {
+            if (!hasPermission('manage_questions')) return showMessage('importResult', '⛔ لا صلاحية', 'error');
+            const csvText = document.getElementById('csvInput').value.trim();
+            if (!csvText) return showMessage('importResult', '❌ أدخل الأسئلة', 'error');
+            const subject = document.getElementById('subject').value.trim();
+            const book = document.getElementById('book').value.trim();
+            const lesson = document.getElementById('lesson').value.trim();
+            const type = document.getElementById('questionType').value;
+            if (!subject || !book || !lesson) return showMessage('importResult', '❌ أدخل الموضوع والكتاب والدرس', 'error');
+
+            try {
+                const lines = csvText.split('\n').filter(line => line.trim());
+                const questions = [];
+                let errors = [];
+                lines.forEach((line, index) => {
+                    const parts = line.split(',').map(p => p.trim());
+                    const clean = parts.filter(p => p !== '');
+                    if (clean.length < 2) { errors.push(`السطر ${index+1}: تنسيق غير صحيح`); return; }
+                    let q = { subject, book, lesson, type, question: clean[0], options: [], answer: null };
+                    if (type === 'single') {
+                        if (clean.length < 6) { errors.push(`السطر ${index+1}: يحتاج 4 خيارات + رقم`); return; }
+                        q.options = clean.slice(1, 5);
+                        const ans = parseInt(clean[clean.length - 1]) - 1;
+                        if (isNaN(ans) || ans < 0 || ans >= q.options.length) { errors.push(
+                            `السطر ${index+1}: رقم الإجابة غير صحيح`); return; }
+                        q.answer = ans;
+                        questions.push(q);
+                    } else if (type === 'multiple') {
+                        if (clean.length < 7) { errors.push(`السطر ${index+1}: يحتاج 5 خيارات + أرقام`); return; }
+                        q.options = clean.slice(1, 6);
+                        const nums = clean.slice(6).map(n => parseInt(n) - 1);
+                        const valid = nums.filter(n => !isNaN(n) && n >= 0 && n < q.options.length);
+                        if (valid.length === 0) { errors.push(`السطر ${index+1}: أرقام غير صحيحة`); return; }
+                        q.answer = valid;
+                        questions.push(q);
+                    } else if (type === 'truefalse') {
+                        q.options = ['صح', 'خطأ'];
+                        const a = clean[1].toLowerCase();
+                        if (a === 'صح' || a === 'صحيح') q.answer = 0;
+                        else if (a === 'خطأ' || a === 'غلط') q.answer = 1;
+                        else { errors.push(`السطر ${index+1}: الإجابة "صح" أو "خطأ"`); return; }
+                        questions.push(q);
+                    } else if (type === 'fill') {
+                        const blanks = clean[0].match(/\.{3,}/g);
+                        if (!blanks) { errors.push(`السطر ${index+1}: يحتاج نقاط (.....) للفراغات`); return; }
+                        const words = clean.slice(1);
+                        if (words.length !== blanks.length) { errors.push(
+                            `السطر ${index+1}: عدد الكلمات لا يتطابق`); return; }
+                        q.options = words;
+                        q.answer = words;
+                        questions.push(q);
+                    }
+                });
+                if (errors.length > 0) showMessage('importResult', '⚠️ ' + errors.join('<br>'), 'error');
+                if (questions.length === 0) return showMessage('importResult', '❌ لم يتم استيراد أي سؤال', 'error');
+
+                const batch = db.batch();
+                questions.forEach(q => { const ref = db.collection('questions').doc();
+                    batch.set(ref, q); });
+                batch.commit().then(() => {
+                    logAdminActivity('add_question', `استيراد ${questions.length} سؤال`);
+                    showMessage('importResult', `✅ تم استيراد ${questions.length} سؤال`, 'success');
+                    document.getElementById('csvInput').value = '';
+                    loadAllQuestions();
+                    loadSubjects();
+                }).catch(error => showMessage('importResult', '❌ خطأ: ' + error.message, 'error'));
+            } catch (error) { showMessage('importResult', '❌ خطأ: ' + error.message, 'error'); }
+        }
+
+        // ============================================================
+        // SUBJECTS & LESSONS
+        // ============================================================
+        function loadSubjects() {
+            db.collection('questions').get().then(snapshot => {
+                const subjects = new Set();
+                snapshot.forEach(doc => { const q = doc.data(); if (q.subject) subjects.add(q.subject); });
+                const select = document.getElementById('examSubjectSelect');
+                select.innerHTML = '<option value="">-- اختر الموضوع --</option>';
+                subjects.forEach(s => select.innerHTML += `<option value="${s}">${s}</option>`);
+            });
+        }
+
+        function loadLessonsForSubject() {
+            const subject = document.getElementById('examSubjectSelect').value;
+            const lessonSelect = document.getElementById('examLessonSelect');
+            if (!subject) { lessonSelect.innerHTML = '<option value="">-- اختر الدرس --</option>'; return; }
+            document.getElementById('examSubject').value = subject;
+            db.collection('questions').where('subject', '==', subject).get().then(snapshot => {
+                const lessons = new Set();
+                snapshot.forEach(doc => { const q = doc.data(); if (q.lesson) lessons.add(q.lesson); });
+                lessonSelect.innerHTML = '<option value="">-- اختر الدرس --</option>';
+                lessons.forEach(l => lessonSelect.innerHTML += `<option value="${l}">${l}</option>`);
+            });
+        }
+
+        // ============================================================
+        // EXAM FUNCTIONS (مطورة)
+        // ============================================================
+        function loadAllExams() {
+            db.collection('exams').orderBy('createdAt', 'desc').limit(100).get().then(snapshot => {
+                allExams = [];
+                snapshot.forEach(doc => allExams.push({ id: doc.id, ...doc.data() }));
+                loadExamFilterOptions();
+                filterExams();
+            }).catch(error => console.error('خطأ:', error));
+        }
+
+        function loadExamFilterOptions() {
+            const subjects = new Set();
+            allExams.forEach(e => { if (e.subject) subjects.add(e.subject); });
+            const select = document.getElementById('filterExamSubject');
+            const val = select.value;
+            select.innerHTML = '<option value="">-- الكل --</option>';
+            subjects.forEach(s => select.innerHTML += `<option value="${s}">${s}</option>`);
+            select.value = val;
+        }
+
+        function filterExams() {
+            const search = document.getElementById('filterExamSearch').value.toLowerCase().trim();
+            const subject = document.getElementById('filterExamSubject').value;
+            const status = document.getElementById('filterExamStatus').value;
+            let filtered = allExams;
+            if (search) filtered = filtered.filter(e => (e.name && e.name.toLowerCase().includes(search)) || (e.code && e
+                .code.toLowerCase().includes(search)) || (e.subject && e.subject.toLowerCase().includes(search)));
+            if (subject) filtered = filtered.filter(e => e.subject === subject);
+            if (status) filtered = filtered.filter(e => getExamStatus(e) === status);
+            displayExams(filtered);
+        }
+
+        function getExamStatus(exam) {
+            const now = new Date();
+            if (exam.schedule && exam.schedule.type !== 'one-time') {
+                const sched = exam.schedule;
+                const startDate = sched.recurrenceStartDate ? new Date(sched.recurrenceStartDate) : null;
+                const endDate = sched.recurrenceEndDate ? new Date(sched.recurrenceEndDate) : null;
+                if (startDate && startDate > now) return 'upcoming';
+                if (endDate && endDate < now && !sched.noEndDate) return 'expired';
+                return 'active';
+            }
+            const start = exam.schedule?.startDate ? new Date(exam.schedule.startDate) : null;
+            const end = exam.schedule?.endDate ? new Date(exam.schedule.endDate) : null;
+            if (start && start > now) return 'upcoming';
+            if (end && end < now) return 'expired';
+            return 'active';
+        }
+
+        function displayExams(exams) {
+            const container = document.getElementById('examList');
+            if (exams.length === 0) { container.innerHTML = '<p style="color:#718096;">📭 لا توجد اختبارات</p>'; return; }
+            const statusNames = { active: '✅ نشط', upcoming: '⏳ قادم', expired: '❌ منتهي' };
+            const statusClasses = { active: 'exam-status active', upcoming: 'exam-status upcoming',
+            expired: 'exam-status expired' };
+            let html = '';
+            exams.forEach(exam => {
+                const status = getExamStatus(exam);
+                const dur = exam.duration ? Math.floor(exam.duration / 60) : 30;
+                html += `<div class="question-item" id="exam_${exam.id}">
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+                        <div><strong>📝 ${exam.name||'بدون اسم'}</strong> <span class="${statusClasses[status]}">${statusNames[status]}</span></div>
+                        <div><span class="shuffle-badge">🔑 ${exam.code}</span></div>
+                    </div>
+                    <div style="margin-top:5px;">📚 ${exam.subject} ${exam.lesson?`| 📖 ${exam.lesson}`:''} ${exam.book?`| 📕 ${exam.book}`:''}</div>
+                    <div style="margin-top:5px;">📝 ${exam.questions?exam.questions.length:0} سؤال | 📊 ${exam.totalScore} | ⏱️ ${dur} دقيقة</div>
+                    <div style="margin-top:5px; font-size:13px; color:#718096;">⚙️ عرض النتيجة: ${exam.showResultImmediately!==false?'فورية':'مؤجلة'} | البريد: ${exam.collectEmail||'required'} | المحاولات: ${exam.allowRetake||0}</div>
+                    <div class="actions">
+                        <button class="btn btn-warning btn-xs" onclick="openEditExamModal('${exam.id}')">✏️</button>
+                        <button class="btn btn-danger btn-xs" onclick="deleteExam('${exam.id}')">🗑️</button>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function refreshExams() { loadAllExams();
+            showMessage('examList', '🔄 تم التحديث', 'info');
+            setTimeout(() => document.getElementById('examList').innerHTML = '', 1000); }
+
+        function deleteExam(id) {
+            if (!hasPermission('manage_exams')) return showMessage('examList', '⛔ لا صلاحية', 'error');
+            if (!confirm('حذف الاختبار؟')) return;
+            db.collection('exams').doc(id).delete().then(() => {
+                logAdminActivity('delete_exam', `حذف اختبار: ${id}`);
+                loadAllExams();
+                showMessage('examList', '✅ تم الحذف', 'success');
+            });
+        }
+
+        function clearAllExams() {
+            if (!hasPermission('manage_exams')) return showMessage('examList', '⛔ لا صلاحية', 'error');
+            if (!confirm('⚠️ حذف جميع الاختبارات؟')) return;
+            db.collection('exams').get().then(snapshot => {
+                const batch = db.batch();
+                snapshot.forEach(doc => batch.delete(doc.ref));
+                return batch.commit();
+            }).then(() => { logAdminActivity('clear_exams', 'مسح جميع الاختبارات');
+                loadAllExams();
+                showMessage('examList', '✅ تم الحذف', 'success'); });
+        }
+
+        // ===== دوال الجدولة =====
+        function toggleScheduleFields() {
+            const type = document.getElementById('scheduleType').value;
+            document.getElementById('oneTimeFields').style.display = (type === 'one-time') ? 'block' : 'none';
+            document.getElementById('recurringFields').style.display = (type !== 'one-time') ? 'block' : 'none';
+            document.getElementById('weeklyFields').style.display = (type === 'weekly') ? 'block' : 'none';
+            document.getElementById('monthlyFields').style.display = (type === 'monthly') ? 'block' : 'none';
+        }
+
+        function toggleEditScheduleFields() {
+            const type = document.getElementById('editScheduleType').value;
+            document.getElementById('editOneTimeFields').style.display = (type === 'one-time') ? 'block' : 'none';
+            document.getElementById('editRecurringFields').style.display = (type !== 'one-time') ? 'block' : 'none';
+            document.getElementById('editWeeklyFields').style.display = (type === 'weekly') ? 'block' : 'none';
+            document.getElementById('editMonthlyFields').style.display = (type === 'monthly') ? 'block' : 'none';
+        }
+
+        function getWeekDays() {
+            const checks = document.querySelectorAll('.weekday:checked');
+            return Array.from(checks).map(c => parseInt(c.value));
+        }
+
+        function getEditWeekDays() {
+            const checks = document.querySelectorAll('.edit-weekday:checked');
+            return Array.from(checks).map(c => parseInt(c.value));
+        }
+
+        function getScheduleData() {
+            const type = document.getElementById('scheduleType').value;
+            if (type === 'one-time') {
+                return {
+                    type: 'one-time',
+                    startDate: document.getElementById('examStartDate').value,
+                    endDate: document.getElementById('examEndDate').value
+                };
+            } else {
+                const data = {
+                    type: type,
+                    dailyStartTime: document.getElementById('dailyStartTime').value,
+                    dailyEndTime: document.getElementById('dailyEndTime').value,
+                    recurrenceStartDate: document.getElementById('recurrenceStartDate').value,
+                    recurrenceEndDate: document.getElementById('recurrenceEndDate').value,
+                    noEndDate: document.getElementById('noEndDate').checked
+                };
+                if (type === 'weekly') {
+                    data.weekDays = getWeekDays();
+                } else if (type === 'monthly') {
+                    data.monthDays = document.getElementById('monthDays').value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+                    data.lastDayMonth = document.getElementById('lastDayMonth').checked;
+                }
+                return data;
+            }
+        }
+
+        function getEditScheduleData() {
+            const type = document.getElementById('editScheduleType').value;
+            if (type === 'one-time') {
+                return {
+                    type: 'one-time',
+                    startDate: document.getElementById('editExamStartDate').value,
+                    endDate: document.getElementById('editExamEndDate').value
+                };
+            } else {
+                const data = {
+                    type: type,
+                    dailyStartTime: document.getElementById('editDailyStartTime').value,
+                    dailyEndTime: document.getElementById('editDailyEndTime').value,
+                    recurrenceStartDate: document.getElementById('editRecurrenceStartDate').value,
+                    recurrenceEndDate: document.getElementById('editRecurrenceEndDate').value,
+                    noEndDate: document.getElementById('editNoEndDate').checked
+                };
+                if (type === 'weekly') {
+                    data.weekDays = getEditWeekDays();
+                } else if (type === 'monthly') {
+                    data.monthDays = document.getElementById('editMonthDays').value.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
+                    data.lastDayMonth = document.getElementById('editLastDayMonth').checked;
+                }
+                return data;
+            }
+        }
+
+        // ===== إنشاء اختبار =====
+        function createExam() {
+            if (!hasPermission('create_exams')) return showMessage('examCreationResult', '⛔ لا صلاحية', 'error');
+            const name = document.getElementById('examName').value.trim();
+            const count = parseInt(document.getElementById('questionCount').value);
+            const score = parseInt(document.getElementById('totalScore').value);
+            const subject = document.getElementById('examSubject').value.trim() || document.getElementById('examSubjectSelect').value;
+            const lesson = document.getElementById('examLesson').value.trim() || document.getElementById('examLessonSelect').value;
+            const book = document.getElementById('examBook').value.trim();
+            const duration = parseInt(document.getElementById('examDuration').value) * 60;
+            const shuffleOpt = document.getElementById('shuffleOptions').checked;
+            const shuffleQ = document.getElementById('shuffleQuestions').checked;
+            const questionType = document.getElementById('examQuestionType').value;
+
+            const showResultImmediately = document.getElementById('showResultImmediately').value === 'true';
+            const collectEmail = document.getElementById('collectEmail').value;
+            const allowRetake = document.getElementById('allowRetake').value;
+            const displayMode = document.getElementById('displayMode').value;
+            const requireAnswer = document.getElementById('requireAnswer').value === 'true';
+            const showCorrectAnswers = document.getElementById('showCorrectAnswers').value;
+            const maxStudents = parseInt(document.getElementById('maxStudents').value) || 0;
+            const examPassword = document.getElementById('examPassword').value.trim();
+
+            if (!subject) return showMessage('examCreationResult', '❌ أدخل الموضوع', 'error');
+
+            let query = db.collection('questions').where('subject', '==', subject);
+            if (lesson) query = query.where('lesson', '==', lesson);
+            if (questionType) query = query.where('type', '==', questionType);
+            query.limit(100).get().then(snapshot => {
+                if (snapshot.empty) {
+                    let msg = `❌ لا توجد أسئلة للموضوع "${subject}"`;
+                    if (lesson) msg += ` والدرس "${lesson}"`;
+                    return showMessage('examCreationResult', msg, 'error');
+                }
+                const allQ = [];
+                snapshot.forEach(doc => allQ.push({ id: doc.id, ...doc.data() }));
+                let selected = allQ;
+                if (shuffleQ) selected = shuffleArray(selected);
+                selected = selected.slice(0, Math.min(count, allQ.length));
+                const processed = selected.map(q => {
+                    if (shuffleOpt && (q.type === 'single' || q.type === 'multiple')) return shuffleQuestionOptions(q);
+                    return { ...q };
+                });
+                if (processed.length < count) showMessage('examCreationResult', `⚠️ يوجد فقط ${processed.length} سؤال`, 'error');
+
+                const examCode = generateExamCode();
+                const scheduleData = getScheduleData();
+
+                const examData = {
+                    name: name || `اختبار ${subject}`,
+                    code: examCode,
+                    subject,
+                    book: book || '',
+                    lesson: lesson || '',
+                    questionType: questionType || 'all',
+                    questions: processed,
+                    totalScore: score,
+                    duration,
+                    shuffledOptions: shuffleOpt,
+                    shuffleQuestions: shuffleQ,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                    createdBy: currentAdmin,
+                    showResultImmediately,
+                    collectEmail,
+                    allowRetake,
+                    displayMode,
+                    requireAnswer,
+                    showCorrectAnswers,
+                    maxStudents,
+                    examPassword,
+                    schedule: scheduleData
+                };
+
+                db.collection('exams').add(examData).then(() => {
+                    logAdminActivity('create_exam', `إنشاء اختبار "${name}" بكود ${examCode}`);
+                    let preview = `<div class="code-display">${examCode}</div><p>🔑 كود: <strong>${examCode}</strong></p>`;
+                    preview += `<p>📝 ${name||'بدون اسم'} | 📚 ${subject} ${lesson?`| 📖 ${lesson}`:''}</p>`;
+                    preview += `<p>📝 ${processed.length} سؤال | 📊 ${score} | ⏱️ ${duration/60} دقيقة</p>`;
+                    preview += `<p>⚙️ عرض النتيجة: ${showResultImmediately?'فورية':'مؤجلة'} | إعادة المحاولة: ${allowRetake} | البريد: ${collectEmail}</p>`;
+                    showMessage('examCreationResult', `✅ تم الإنشاء! ${preview}`, 'success');
+                    loadAllExams();
+                });
+            }).catch(error => showMessage('examCreationResult', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        // ===== تعديل الاختبار =====
+        function openEditExamModal(id) {
+            if (!hasPermission('manage_exams')) return showMessage('examList', '⛔ لا صلاحية', 'error');
+            const exam = allExams.find(e => e.id === id);
+            if (!exam) return;
+            editingExamId = id;
+            selectedExamQuestions = new Set();
+
+            document.getElementById('editExamName').value = exam.name || '';
+            document.getElementById('editExamCode').value = exam.code || '';
+            document.getElementById('editExamSubject').value = exam.subject || '';
+            document.getElementById('editExamLesson').value = exam.lesson || '';
+            document.getElementById('editExamBook').value = exam.book || '';
+            document.getElementById('editExamDuration').value = exam.duration ? Math.floor(exam.duration / 60) : 30;
+            document.getElementById('editExamTotalScore').value = exam.totalScore || 100;
+
+            document.getElementById('editShowResultImmediately').value = exam.showResultImmediately ? 'true' : 'false';
+            document.getElementById('editCollectEmail').value = exam.collectEmail || 'required';
+            document.getElementById('editAllowRetake').value = exam.allowRetake || '0';
+            document.getElementById('editDisplayMode').value = exam.displayMode || 'all';
+            document.getElementById('editRequireAnswer').value = exam.requireAnswer ? 'true' : 'false';
+            document.getElementById('editShowCorrectAnswers').value = exam.showCorrectAnswers || 'immediate';
+            document.getElementById('editMaxStudents').value = exam.maxStudents || 0;
+            document.getElementById('editExamPassword').value = exam.examPassword || '';
+            document.getElementById('editShuffleOptions').checked = exam.shuffledOptions !== false;
+            document.getElementById('editShuffleQuestions').checked = exam.shuffleQuestions !== false;
+
+            const sched = exam.schedule || { type: 'one-time' };
+            document.getElementById('editScheduleType').value = sched.type || 'one-time';
+            toggleEditScheduleFields();
+            if (sched.type === 'one-time') {
+                document.getElementById('editExamStartDate').value = sched.startDate || '';
+                document.getElementById('editExamEndDate').value = sched.endDate || '';
+            } else {
+                document.getElementById('editDailyStartTime').value = sched.dailyStartTime || '09:00';
+                document.getElementById('editDailyEndTime').value = sched.dailyEndTime || '11:00';
+                document.getElementById('editRecurrenceStartDate').value = sched.recurrenceStartDate || '';
+                document.getElementById('editRecurrenceEndDate').value = sched.recurrenceEndDate || '';
+                document.getElementById('editNoEndDate').checked = sched.noEndDate || false;
+                if (sched.type === 'weekly') {
+                    const weekDays = sched.weekDays || [];
+                    document.querySelectorAll('.edit-weekday').forEach(cb => {
+                        cb.checked = weekDays.includes(parseInt(cb.value));
+                    });
+                } else if (sched.type === 'monthly') {
+                    document.getElementById('editMonthDays').value = (sched.monthDays || []).join(',');
+                    document.getElementById('editLastDayMonth').checked = sched.lastDayMonth || false;
+                }
+            }
+
+            document.getElementById('editExamModal').style.display = 'block';
+            document.getElementById('editExamResult').innerHTML = '';
+            renderExamQuestions();
+        }
+
+        function closeEditExamModal() { document.getElementById('editExamModal').style.display = 'none'; editingExamId = null; selectedExamQuestions.clear(); }
+
+        function renderExamQuestions() {
+            const container = document.getElementById('editExamQuestionsList');
+            const exam = allExams.find(e => e.id === editingExamId);
+            if (!exam || !exam.questions || exam.questions.length === 0) { container.innerHTML =
+                    '<p style="color:#718096;">لا توجد أسئلة</p>'; return; }
+            const typeNames = { single: 'إجابة واحدة', multiple: 'إجابات متعددة', truefalse: 'صح/خطأ', fill: 'ملء الفراغات' };
+            let html = '';
+            exam.questions.forEach((q, index) => {
+                const isSelected = selectedExamQuestions.has(index);
+                html += `<div class="edit-exam-question-item ${isSelected?'selected':''}">
+                    <input type="checkbox" ${isSelected?'checked':''} onchange="toggleExamQuestion(${index})" style="margin-left:10px;">
+                    <div class="q-text"><strong>${index+1}.</strong> ${q.question} <span class="type-badge ${q.type}">${typeNames[q.type]||q.type}</span></div>
+                    <div class="q-actions"><button class="btn btn-danger btn-xs" onclick="removeExamQuestion(${index})">🗑️</button></div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function toggleExamQuestion(index) {
+            selectedExamQuestions.has(index) ? selectedExamQuestions.delete(index) : selectedExamQuestions.add(index);
+            renderExamQuestions();
+        }
+
+        function removeExamQuestion(index) {
+            const exam = allExams.find(e => e.id === editingExamId);
+            if (!exam) return;
+            if (!confirm('حذف هذا السؤال من الاختبار؟')) return;
+            exam.questions.splice(index, 1);
+            selectedExamQuestions.clear();
+            renderExamQuestions();
+            showMessage('editExamResult', '✅ تم الحذف', 'success');
+        }
+
+        function removeSelectedExamQuestions() {
+            if (selectedExamQuestions.size === 0) return showMessage('editExamResult', '⚠️ لم يتم اختيار أي سؤال', 'warning');
+            if (!confirm(`⚠️ حذف ${selectedExamQuestions.size} سؤال؟`)) return;
+            const exam = allExams.find(e => e.id === editingExamId);
+            if (!exam) return;
+            const indices = Array.from(selectedExamQuestions).sort((a, b) => b - a);
+            indices.forEach(i => exam.questions.splice(i, 1));
+            selectedExamQuestions.clear();
+            renderExamQuestions();
+            showMessage('editExamResult', `✅ تم حذف ${indices.length} سؤال`, 'success');
+        }
+
+        function addQuestionToExam() {
+            const exam = allExams.find(e => e.id === editingExamId);
+            if (!exam) return;
+            const qText = prompt('أدخل نص السؤال:');
+            if (!qText) return;
+            const optText = prompt('أدخل الخيارات مفصولة بفاصلة:');
+            if (!optText) return;
+            const options = optText.split(',').map(o => o.trim());
+            const ansText = prompt(`أدخل رقم الإجابة (1-${options.length}):`);
+            if (!ansText) return;
+            const ans = parseInt(ansText) - 1;
+            if (isNaN(ans) || ans < 0 || ans >= options.length) return showMessage('editExamResult', '❌ رقم غير صحيح',
+            'error');
+            const type = prompt('أدخل النوع (single/multiple/truefalse/fill):', 'single');
+            if (!type) return;
+            exam.questions.push({ question: qText, options, answer: ans, type });
+            renderExamQuestions();
+            showMessage('editExamResult', '✅ تم الإضافة', 'success');
+        }
+
+        function saveExamChanges() {
+            if (!editingExamId) return showMessage('editExamResult', '❌ لا يوجد اختبار', 'error');
+            const exam = allExams.find(e => e.id === editingExamId);
+            if (!exam) return;
+
+            const name = document.getElementById('editExamName').value.trim();
+            const code = document.getElementById('editExamCode').value.trim();
+            const subject = document.getElementById('editExamSubject').value.trim();
+            const lesson = document.getElementById('editExamLesson').value.trim();
+            const book = document.getElementById('editExamBook').value.trim();
+            const duration = parseInt(document.getElementById('editExamDuration').value) * 60;
+            const totalScore = parseInt(document.getElementById('editExamTotalScore').value);
+            const shuffleOpt = document.getElementById('editShuffleOptions').checked;
+            const shuffleQ = document.getElementById('editShuffleQuestions').checked;
+            const showResultImmediately = document.getElementById('editShowResultImmediately').value === 'true';
+            const collectEmail = document.getElementById('editCollectEmail').value;
+            const allowRetake = document.getElementById('editAllowRetake').value;
+            const displayMode = document.getElementById('editDisplayMode').value;
+            const requireAnswer = document.getElementById('editRequireAnswer').value === 'true';
+            const showCorrectAnswers = document.getElementById('editShowCorrectAnswers').value;
+            const maxStudents = parseInt(document.getElementById('editMaxStudents').value) || 0;
+            const examPassword = document.getElementById('editExamPassword').value.trim();
+
+            if (!subject) return showMessage('editExamResult', '❌ أدخل الموضوع', 'error');
+            if (!code) return showMessage('editExamResult', '❌ أدخل الكود', 'error');
+
+            const scheduleData = getEditScheduleData();
+
+            db.collection('exams').doc(editingExamId).update({
+                name,
+                code,
+                subject,
+                lesson,
+                book,
+                duration,
+                totalScore,
+                questions: exam.questions,
+                shuffledOptions: shuffleOpt,
+                shuffleQuestions: shuffleQ,
+                showResultImmediately,
+                collectEmail,
+                allowRetake,
+                displayMode,
+                requireAnswer,
+                showCorrectAnswers,
+                maxStudents,
+                examPassword,
+                schedule: scheduleData,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                logAdminActivity('edit_exam', `تعديل اختبار: ${editingExamId}`);
+                showMessage('editExamResult', '✅ تم الحفظ', 'success');
+                setTimeout(() => { closeEditExamModal(); loadAllExams(); }, 1500);
+            }).catch(error => showMessage('editExamResult', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function generateNewExamCode() { document.getElementById('editExamCode').value = generateExamCode(); }
+
+        // ============================================================
+        // RESULTS FUNCTIONS
+        // ============================================================
+        function loadResults() {
+            db.collection('results').orderBy('submittedAt', 'desc').limit(200).get().then(snapshot => {
+                allResults = [];
+                snapshot.forEach(doc => allResults.push({ id: doc.id, ...doc.data() }));
+                const subjects = new Set();
+                allResults.forEach(r => { if (r.subject) subjects.add(r.subject); });
+                const select = document.getElementById('filterResultSubject');
+                const val = select.value;
+                select.innerHTML = '<option value="">-- الكل --</option>';
+                subjects.forEach(s => select.innerHTML += `<option value="${s}">${s}</option>`);
+                select.value = val;
+                applyResultsFilters();
+            });
+        }
+
+        function applyResultsFilters() {
+            const name = document.getElementById('filterStudentName').value.toLowerCase().trim();
+            const subject = document.getElementById('filterResultSubject').value;
+            let filtered = allResults;
+            if (name) filtered = filtered.filter(r => r.studentName.toLowerCase().includes(name));
+            if (subject) filtered = filtered.filter(r => r.subject === subject);
+            displayResults(filtered);
+        }
+
+        function displayResults(results) {
+            const container = document.getElementById('resultsList');
+            if (results.length === 0) { container.innerHTML = '<p style="color:#718096;">📭 لا توجد نتائج</p>'; return; }
+            let html = '';
+            results.forEach(r => {
+                const pct = Math.round((r.correct / r.total) * 100);
+                const time = r.duration ? Math.floor(r.duration / 60) : 0;
+                html += `<div class="result-item" id="result_${r.id}">
+                    <div class="flex-between">
+                        <div><strong>👤 ${r.studentName}</strong> ${r.studentEmail?`📧 ${r.studentEmail}`:''} <span style="color:#718096;font-size:14px;">- ${new Date(r.submittedAt?.seconds*1000||Date.now()).toLocaleDateString('ar-SA')}</span></div>
+                        <span class="badge ${pct>=60?'badge-success':'badge-danger'}">${pct}%</span>
+                    </div>
+                    <div style="margin-top:5px;">📚 ${r.subject} | 🔑 ${r.examCode}</div>
+                    <div style="margin-top:5px;">✅ ${r.correct}/${r.total} صحيح ${time>0?`| ⏱️ ${time} دقيقة`:''}</div>
+                    <div class="result-actions">
+                        <button class="btn btn-info btn-xs" onclick="viewResultDetails('${r.id}')">📋 عرض</button>
+                        <button class="btn btn-danger btn-xs" onclick="deleteResult('${r.id}')">🗑️</button>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function viewResultDetails(id) {
+            const r = allResults.find(res => res.id === id);
+            if (!r) return;
+            const modal = document.getElementById('resultModal');
+            let html =
+                `<div style="margin-bottom:15px;"><p><strong>👤 الطالب:</strong> ${r.studentName}</p><p><strong>📚 الموضوع:</strong> ${r.subject}</p><p><strong>🔑 كود:</strong> ${r.examCode}</p><p><strong>📊 الدرجة:</strong> ${r.score}/${r.totalScore}</p><p><strong>✅ الصحيح:</strong> ${r.correct}/${r.total}</p></div><hr>`;
+            if (r.wrongQuestions && r.wrongQuestions.length > 0) {
+                html += `<h4 style="color:#c53030;">❌ الأسئلة الخاطئة (${r.wrongQuestions.length})</h4>`;
+                r.wrongQuestions.forEach((q, i) => {
+                    html +=
+                        `<div style="background:#fff5f5;padding:12px;margin:8px 0;border-radius:5px;border-right:3px solid #fc8181;">
+                            <strong>${i+1}.</strong> ${q.question}<br>
+                            <span style="color:#fc8181;">❌ إجابتك: ${q.userAnswerText||'لم يجب'}</span><br>
+                            <span style="color:#48bb78;">✅ الصحيح: ${q.correctAnswerText||'غير محدد'}</span>
+                        </div>`;
+                });
+            } else html += `<p style="color:#48bb78;">✅ جميع الإجابات صحيحة!</p>`;
+            document.getElementById('resultDetails').innerHTML = html;
+            modal.style.display = 'block';
+        }
+
+        function closeResultModal() { document.getElementById('resultModal').style.display = 'none'; }
+
+        function deleteResult(id) {
+            if (!hasPermission('manage_results')) return showMessage('resultsList', '⛔ لا صلاحية', 'error');
+            if (!confirm('حذف النتيجة؟')) return;
+            db.collection('results').doc(id).delete().then(() => {
+                logAdminActivity('delete_result', `حذف نتيجة: ${id}`);
+                loadResults();
+                showMessage('resultsList', '✅ تم الحذف', 'success');
+            });
+        }
+
+        function clearAllResults() {
+            if (!hasPermission('manage_results')) return showMessage('resultsList', '⛔ لا صلاحية', 'error');
+            if (!confirm('⚠️ حذف جميع النتائج؟')) return;
+            db.collection('results').get().then(snapshot => {
+                const batch = db.batch();
+                snapshot.forEach(doc => batch.delete(doc.ref));
+                return batch.commit();
+            }).then(() => { logAdminActivity('clear_results', 'مسح جميع النتائج');
+                loadResults();
+                showMessage('resultsList', '✅ تم الحذف', 'success'); });
+        }
+
+        // ============================================================
+        // ADMIN MANAGEMENT
+        // ============================================================
+        function loadAdminManagement() {
+            const container = document.getElementById('adminManagementArea');
+            if (currentAdminRole !== 'super_admin') {
+                container.innerHTML = '<div class="permission-denied">⛔ ليس لديك صلاحية</div>';
+                return;
+            }
+            container.innerHTML = `
+                <div class="form-group"><label>اسم المستخدم الجديد</label><input type="text" id="newAdminUsername"></div>
+                <div class="form-group"><label>كلمة المرور</label><input type="password" id="newAdminPassword"></div>
+                <div class="form-group"><label>الدور</label><select id="newAdminRole"><option value="admin">🔑 مدير</option><option value="super_admin">👑 مالك</option></select></div>
+                <button class="btn btn-success" onclick="addAdmin()">➕ إضافة مدير</button>
+                <div id="addAdminResult"></div><hr><h4>المديرين</h4><div id="adminsList"></div>
+            `;
+            loadAdmins();
+        }
+
+        function addAdmin() {
+            if (currentAdminRole !== 'super_admin') return showMessage('addAdminResult', '⛔ لا صلاحية', 'error');
+            const username = document.getElementById('newAdminUsername').value.trim();
+            const password = document.getElementById('newAdminPassword').value.trim();
+            const role = document.getElementById('newAdminRole').value;
+            if (!username || !password) return showMessage('addAdminResult', '❌ أدخل الاسم وكلمة المرور', 'error');
+            db.collection('admins').where('username', '==', username).get().then(snapshot => {
+                if (!snapshot.empty) return showMessage('addAdminResult', '❌ اسم المستخدم موجود', 'error');
+                return db.collection('admins').add({ username, password, role,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+            }).then(() => {
+                logAdminActivity('add_admin', `إضافة مدير: ${username}`);
+                showMessage('addAdminResult', '✅ تم الإضافة', 'success');
+                document.getElementById('newAdminUsername').value = '';
+                document.getElementById('newAdminPassword').value = '';
+                loadAdmins();
+            }).catch(error => showMessage('addAdminResult', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function loadAdmins() {
+            if (currentAdminRole !== 'super_admin') { const c = document.getElementById('adminsList'); if (c) c.innerHTML =
+                    '<p style="color:#718096;">لا صلاحية</p>'; return; }
+            db.collection('admins').get().then(snapshot => {
+                const container = document.getElementById('adminsList');
+                if (!container) return;
+                if (snapshot.empty) { container.innerHTML = '<p style="color:#718096;">لا يوجد مديرين</p>'; return; }
+                const roleNames = { super_admin: '👑 مالك', admin: '🔑 مدير' };
+                let html = '';
+                snapshot.forEach(doc => {
+                    const admin = doc.data();
+                    html +=
+                        `<div class="question-item"><strong>👤 ${admin.username}</strong> <span class="badge ${admin.role==='super_admin'?'badge-warning':'badge-info'}">${roleNames[admin.role]||'مدير'}</span> ${admin.username===currentAdmin?' (أنت)':''} ${admin.username!==currentAdmin?`<button class="btn btn-danger btn-sm" style="float:left;" onclick="deleteAdmin('${doc.id}')">🗑️</button>`:''}</div>`;
+                });
+                container.innerHTML = html;
+            });
+        }
+
+        function deleteAdmin(id) {
+            if (currentAdminRole !== 'super_admin') return showMessage('adminsList', '⛔ لا صلاحية', 'error');
+            if (!confirm('حذف المدير؟')) return;
+            db.collection('admins').doc(id).delete().then(() => {
+                logAdminActivity('delete_admin', `حذف مدير: ${id}`);
+                loadAdmins();
+                showMessage('adminsList', '✅ تم الحذف', 'success');
+            });
+        }
+
+        // ============================================================
+        // LOGS FUNCTIONS
+        // ============================================================
+        function loadLogs() {
+            if (currentAdminRole !== 'super_admin') return;
+            db.collection('admin_logs').orderBy('timestamp', 'desc').limit(500).get().then(snapshot => {
+                allLogs = [];
+                snapshot.forEach(doc => allLogs.push({ id: doc.id, ...doc.data() }));
+                displayLogs(allLogs);
+            }).catch(error => { document.getElementById('logsList').innerHTML =
+                    `<div class="alert alert-error">❌ خطأ: ${error.message}</div>`; });
+        }
+
+        function displayLogs(logs) {
+            const container = document.getElementById('logsList');
+            if (logs.length === 0) { container.innerHTML = '<p style="color:#718096;">📭 لا توجد سجلات</p>'; return; }
+            const actionNames = {
+                login: '🔓 تسجيل دخول',
+                logout: '🔒 تسجيل خروج',
+                add_question: '➕ إضافة سؤال',
+                edit_question: '✏️ تعديل سؤال',
+                delete_question: '🗑️ حذف سؤال',
+                delete_questions: '🗑️ حذف أسئلة',
+                clear_questions: '🗑️ مسح الأسئلة',
+                create_exam: '📋 إنشاء اختبار',
+                delete_exam: '🗑️ حذف اختبار',
+                edit_exam: '✏️ تعديل اختبار',
+                clear_exams: '🗑️ مسح الاختبارات',
+                add_admin: '➕ إضافة مدير',
+                delete_admin: '🗑️ حذف مدير',
+                delete_result: '🗑️ حذف نتيجة',
+                clear_results: '🗑️ مسح النتائج',
+                create_flashcard: '🃏 إنشاء بطاقات',
+                delete_flashcard: '🗑️ حذف بطاقات',
+                edit_flashcard: '✏️ تعديل بطاقات'
+            };
+            let html = '';
+            logs.forEach(log => {
+                const time = log.timestamp ? (log.timestamp.toDate ? log.timestamp.toDate().toLocaleString(
+                    'ar-SA') : new Date(log.timestamp).toLocaleString('ar-SA')) : 'غير معروف';
+                html +=
+                    `<div class="question-item" style="border-right-color:${log.action.startsWith('delete')?'#fc8181':'#667eea'};">
+                    <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px;">
+                        <strong>👤 ${log.adminName}</strong>
+                        <span>${actionNames[log.action]||log.action}</span>
+                        <span style="color:#718096;font-size:14px;">${time}</span>
+                    </div>
+                    ${log.details?`<div style="margin-top:5px;color:#4a5568;font-size:14px;">📌 ${log.details}</div>`:''}
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function clearAllLogs() {
+            if (currentAdminRole !== 'super_admin') return showMessage('logsList', '⛔ لا صلاحية', 'error');
+            if (!confirm('⚠️ حذف جميع السجلات؟')) return;
+            db.collection('admin_logs').get().then(snapshot => {
+                const batch = db.batch();
+                snapshot.forEach(doc => batch.delete(doc.ref));
+                return batch.commit();
+            }).then(() => { allLogs = [];
+                displayLogs([]);
+                showMessage('logsList', '✅ تم الحذف', 'success'); });
+        }
+
+        // ============================================================
+        // FLASHCARD FUNCTIONS
+        // ============================================================
+
+        function updateFlashcardLessonSelector() {
+            const container = document.getElementById('flashcardLessonSelector');
+            if (!container) return;
+            const lessonsMap = {};
+            allQuestions.forEach(q => {
+                const key = `${q.subject}|${q.lesson}`;
+                if (!lessonsMap[key]) lessonsMap[key] = { subject: q.subject, lesson: q.lesson, count: 0, questions: [] };
+                lessonsMap[key].count++;
+                lessonsMap[key].questions.push(q);
+            });
+            const sortedKeys = Object.keys(lessonsMap).sort();
+            if (sortedKeys.length === 0) { container.innerHTML = '<p style="color:#718096;">لا توجد دروس</p>'; return; }
+            let html = '',
+                currentSubject = '',
+                subjectHtml = '';
+            sortedKeys.forEach((key, index) => {
+                const item = lessonsMap[key];
+                const id = `lesson_${index}`;
+                const checked = flashcardLessonSelection[key] ? 'checked' : '';
+                if (currentSubject !== item.subject) {
+                    if (currentSubject !== '') { html += subjectHtml;
+                        subjectHtml = ''; }
+                    currentSubject = item.subject;
+                    subjectHtml =
+                        `<div style="grid-column:1/-1;font-weight:bold;color:#2d3748;padding:5px 0;border-bottom:2px solid #e2e8f0;">📚 ${item.subject}</div>`;
+                }
+                subjectHtml +=
+                    `<label><input type="checkbox" id="${id}" value="${key}" ${checked} onchange="toggleFlashcardLesson('${key}', this.checked)"> 📖 ${item.lesson} <span style="color:#718096;font-size:12px;">(${item.count})</span></label>`;
+                if (index === sortedKeys.length - 1) html += subjectHtml;
+            });
+            container.innerHTML = html;
+            updateFlashcardPreview();
+        }
+
+        function toggleFlashcardLesson(key, checked) {
+            if (checked) flashcardLessonSelection[key] = true;
+            else delete flashcardLessonSelection[key];
+            updateFlashcardPreview();
+        }
+
+        function getSelectedFlashcardQuestions() {
+            const selectedKeys = Object.keys(flashcardLessonSelection);
+            const questions = [];
+            allQuestions.forEach(q => {
+                const key = `${q.subject}|${q.lesson}`;
+                if (selectedKeys.includes(key)) questions.push({ ...q });
+            });
+            return questions;
+        }
+
+        function setFlashcardCount(type) {
+            if (type === 'all') {
+                const total = getSelectedFlashcardQuestions().length;
+                document.getElementById('flashcardCardCount').value = total;
+            }
+        }
+
+        function updateFlashcardPreview() {
+            const questions = getSelectedFlashcardQuestions();
+            const container = document.getElementById('flashcardPreview');
+            const countDisplay = document.getElementById('flashcardPreviewCount');
+            const totalAvailable = document.getElementById('flashcardTotalAvailable');
+            if (totalAvailable) totalAvailable.textContent = `(متاح: ${questions.length} سؤال)`;
+            if (questions.length === 0) {
+                container.innerHTML = '<p style="color:#718096;">اختر الدروس للمعاينة</p>';
+                if (countDisplay) countDisplay.textContent = '0 بطاقة';
+                return;
+            }
+            if (countDisplay) countDisplay.textContent = `${questions.length} بطاقة`;
+            let html = '';
+            const shuffled = [...questions].sort(() => 0.5 - Math.random());
+            const previewCount = Math.min(questions.length, 10);
+            shuffled.slice(0, previewCount).forEach((q, i) => {
+                html +=
+                    `<div class="preview-item"><strong>${i+1}.</strong> ${q.question} <span style="color:#718096;font-size:12px;">(${q.lesson})</span></div>`;
+            });
+            if (questions.length > previewCount) html +=
+                `<div class="preview-item" style="color:#718096;text-align:center;">... و ${questions.length-previewCount} بطاقة أخرى</div>`;
+            container.innerHTML = html;
+        }
+
+        function switchSettingsTab(mode, tab) {
+            const prefix = mode === 'create' ? 'create' : 'edit';
+            document.querySelectorAll(`#${mode}FlashcardForm .settings-tabs button`).forEach(b => b.classList.remove('active'));
+            document.querySelectorAll(`#${mode}Settings${tab.charAt(0).toUpperCase()+tab.slice(1)}`).forEach(p => p.classList.add(
+                'active'));
+            document.querySelector(`#${mode}FlashcardForm .settings-tabs button[onclick*="${tab}"]`)?.classList.add('active');
+            document.querySelectorAll(`#${mode}FlashcardForm .settings-panel`).forEach(p => p.classList.remove('active'));
+            document.getElementById(`${mode}Settings${tab.charAt(0).toUpperCase()+tab.slice(1)}`).classList.add('active');
+        }
+
+        function resetFlashcardSettings() {
+            if (!confirm('استعادة الإعدادات الافتراضية؟')) return;
+            document.getElementById('flashcardMasteryCount').value = 2;
+            document.getElementById('flashcardMasteryType').value = 'consecutive';
+            document.getElementById('flashcardMaxAttempts').value = 0;
+            document.getElementById('flashcardCorrectRepeat').value = 10;
+            document.getElementById('flashcardWrongRepeat').value = 3;
+            document.getElementById('flashcardMaxRepetitions').value = 0;
+            document.getElementById('flashcardSessionMax').value = 50;
+            document.getElementById('flashcardShowAnswerImmediately').checked = true;
+            document.getElementById('flashcardShowCorrectAfterWrong').checked = true;
+            document.getElementById('flashcardShowProgress').checked = true;
+            document.getElementById('flashcardSpacedRepetition').checked = false;
+            document.getElementById('flashcardShuffleQuestions').checked = true;
+            document.getElementById('flashcardShuffleOptions').checked = true;
+            document.getElementById('flashcardAutoAdapt').checked = true;
+            document.getElementById('flashcardPointsCorrect').value = 5;
+            document.getElementById('flashcardPointsWrong').value = 0;
+            document.getElementById('flashcardPointsMastery').value = 10;
+            showMessage('flashcardCreateResult', '🔄 تم استعادة الإعدادات الافتراضية', 'info');
+        }
+
+        function resetEditFlashcardSettings() {
+            if (!confirm('استعادة الإعدادات الافتراضية؟')) return;
+            document.getElementById('editFlashcardMasteryCount').value = 2;
+            document.getElementById('editFlashcardMasteryType').value = 'consecutive';
+            document.getElementById('editFlashcardMaxAttempts').value = 0;
+            document.getElementById('editFlashcardCorrectRepeat').value = 10;
+            document.getElementById('editFlashcardWrongRepeat').value = 3;
+            document.getElementById('editFlashcardMaxRepetitions').value = 0;
+            document.getElementById('editFlashcardSessionMax').value = 50;
+            document.getElementById('editFlashcardShowAnswerImmediately').checked = true;
+            document.getElementById('editFlashcardShowCorrectAfterWrong').checked = true;
+            document.getElementById('editFlashcardShowProgress').checked = true;
+            document.getElementById('editFlashcardSpacedRepetition').checked = false;
+            document.getElementById('editFlashcardShuffleQuestions').checked = true;
+            document.getElementById('editFlashcardShuffleOptions').checked = true;
+            document.getElementById('editFlashcardAutoAdapt').checked = true;
+            document.getElementById('editFlashcardPointsCorrect').value = 5;
+            document.getElementById('editFlashcardPointsWrong').value = 0;
+            document.getElementById('editFlashcardPointsMastery').value = 10;
+            showMessage('editFlashcardResult', '🔄 تم استعادة الإعدادات الافتراضية', 'info');
+        }
+
+        // ===== إنشاء مجموعة بطاقات =====
+        function openCreateFlashcardSet() {
+            if (!hasPermission('manage_flashcards')) return showMessage('flashcardSetsList', '⛔ لا صلاحية', 'error');
+            flashcardLessonSelection = {};
+            document.getElementById('flashcardSetName').value = '';
+            document.getElementById('flashcardSetDescription').value = '';
+            document.getElementById('flashcardCardCount').value = 10;
+            resetFlashcardSettings();
+            updateFlashcardLessonSelector();
+            document.getElementById('createFlashcardModal').style.display = 'block';
+            document.getElementById('flashcardCreateResult').innerHTML = '';
+        }
+
+        function closeCreateFlashcardModal() { document.getElementById('createFlashcardModal').style.display = 'none'; }
+
+        function createFlashcardSet() {
+            if (!hasPermission('manage_flashcards')) return showMessage('flashcardCreateResult', '⛔ لا صلاحية', 'error');
+            const name = document.getElementById('flashcardSetName').value.trim();
+            const description = document.getElementById('flashcardSetDescription').value.trim();
+            let cardCount = parseInt(document.getElementById('flashcardCardCount').value);
+            if (isNaN(cardCount) || cardCount < 1) cardCount = 10;
+
+            const settings = {
+                mastery: {
+                    correctCountRequired: parseInt(document.getElementById('flashcardMasteryCount').value) || 2,
+                    type: document.getElementById('flashcardMasteryType').value,
+                    maxAttempts: parseInt(document.getElementById('flashcardMaxAttempts').value) || 0
+                },
+                repetition: {
+                    correctRepeatAfter: parseInt(document.getElementById('flashcardCorrectRepeat').value) || 10,
+                    wrongRepeatAfter: parseInt(document.getElementById('flashcardWrongRepeat').value) || 3,
+                    maxRepetitions: parseInt(document.getElementById('flashcardMaxRepetitions').value) || 0
+                },
+                session: {
+                    maxCardsPerSession: parseInt(document.getElementById('flashcardSessionMax').value) || 50,
+                    showAnswerImmediately: document.getElementById('flashcardShowAnswerImmediately').checked,
+                    showCorrectAfterWrong: document.getElementById('flashcardShowCorrectAfterWrong').checked,
+                    showProgress: document.getElementById('flashcardShowProgress').checked
+                },
+                advanced: {
+                    spacedRepetition: document.getElementById('flashcardSpacedRepetition').checked,
+                    shuffleQuestions: document.getElementById('flashcardShuffleQuestions').checked,
+                    shuffleOptions: document.getElementById('flashcardShuffleOptions').checked,
+                    autoAdapt: document.getElementById('flashcardAutoAdapt').checked
+                },
+                motivation: {
+                    pointsPerCorrect: parseInt(document.getElementById('flashcardPointsCorrect').value) || 5,
+                    pointsPerWrong: parseInt(document.getElementById('flashcardPointsWrong').value) || 0,
+                    bonusPerMastery: parseInt(document.getElementById('flashcardPointsMastery').value) || 10
+                }
+            };
+
+            if (!name) return showMessage('flashcardCreateResult', '❌ أدخل اسم المجموعة', 'error');
+
+            let selectedQuestions = getSelectedFlashcardQuestions();
+            if (selectedQuestions.length === 0) return showMessage('flashcardCreateResult', '❌ اختر درس واحد على الأقل',
+                'error');
+
+            if (settings.advanced.shuffleQuestions) {
+                selectedQuestions = shuffleArray(selectedQuestions);
+            } else {
+                selectedQuestions = selectedQuestions.sort((a, b) => {
+                    if (a.lesson !== b.lesson) return a.lesson.localeCompare(b.lesson);
+                    return a.question.localeCompare(b.question);
+                });
+            }
+
+            const maxCount = Math.min(selectedQuestions.length, cardCount);
+            selectedQuestions = selectedQuestions.slice(0, maxCount);
+
+            if (settings.advanced.shuffleOptions) {
+                selectedQuestions = selectedQuestions.map(q => {
+                    if (q.type === 'single' || q.type === 'multiple') return shuffleQuestionOptions(q);
+                    return { ...q };
+                });
+            }
+
+            const code = generateFlashcardCode();
+            const selectedKeys = Object.keys(flashcardLessonSelection);
+            const lessonsInfo = selectedKeys.map(key => {
+                const [subject, lesson] = key.split('|');
+                return { subject, lesson };
+            });
+
+            const setData = {
+                name,
+                description,
+                code,
+                lessons: lessonsInfo,
+                questions: selectedQuestions,
+                settings: settings,
+                totalCards: selectedQuestions.length,
+                createdBy: currentAdmin,
+                createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                isActive: true
+            };
+
+            db.collection('flashcard_sets').add(setData).then(() => {
+                logAdminActivity('create_flashcard', `إنشاء مجموعة "${name}" بكود ${code}`);
+                showMessage('flashcardCreateResult', `
+                    ✅ تم الإنشاء!<br>
+                    <div class="code-display" style="font-size:20px;">${code}</div>
+                    <p>🔑 كود: <strong>${code}</strong></p>
+                    <p>📝 ${name}</p>
+                    <p>📚 ${lessonsInfo.length} درس | 🃏 ${selectedQuestions.length} بطاقة</p>
+                    <p>⚙️ إتقان: ${settings.mastery.correctCountRequired} مرات | صحيح: ${settings.repetition.correctRepeatAfter} | خاطئ: ${settings.repetition.wrongRepeatAfter}</p>
+                    <button class="btn btn-sm" onclick="closeCreateFlashcardModal();loadFlashcardSets();">📋 عرض المجموعات</button>
+                `, 'success');
+                setTimeout(() => { closeCreateFlashcardModal();
+                    loadFlashcardSets(); }, 3000);
+            }).catch(error => showMessage('flashcardCreateResult', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        // ===== تحميل مجموعات البطاقات =====
+        function loadFlashcardSets() {
+            db.collection('flashcard_sets').orderBy('createdAt', 'desc').limit(100).get().then(snapshot => {
+                allFlashcardSets = [];
+                snapshot.forEach(doc => allFlashcardSets.push({ id: doc.id, ...doc.data() }));
+                updateFlashcardStats();
+                populateFlashcardFilters();
+                filterFlashcardSets();
+            }).catch(error => {
+                document.getElementById('flashcardSetsList').innerHTML =
+                    `<div class="alert alert-error">❌ خطأ: ${error.message}</div>`;
+            });
+        }
+
+        function updateFlashcardStats() {
+            const totalSets = allFlashcardSets.length;
+            let totalCards = 0;
+            allFlashcardSets.forEach(set => totalCards += set.questions ? set.questions.length : 0);
+            document.getElementById('totalFlashcardSets').textContent = totalSets;
+            document.getElementById('totalFlashcardCards').textContent = totalCards;
+            db.collection('flashcard_results').get().then(snapshot => {
+                document.getElementById('totalFlashcardSessions').textContent = snapshot.size;
+            }).catch(() => document.getElementById('totalFlashcardSessions').textContent = '?');
+        }
+
+        function populateFlashcardFilters() {
+            const subjects = new Set();
+            allFlashcardSets.forEach(set => {
+                if (set.lessons) set.lessons.forEach(l => { if (l.subject) subjects.add(l.subject); });
+            });
+            const select = document.getElementById('filterFlashcardSubject');
+            const val = select.value;
+            select.innerHTML = '<option value="">-- الكل --</option>';
+            subjects.forEach(s => select.innerHTML += `<option value="${s}">${s}</option>`);
+            select.value = val;
+        }
+
+        function filterFlashcardSets() {
+            const search = document.getElementById('filterFlashcardSearch').value.toLowerCase().trim();
+            const subject = document.getElementById('filterFlashcardSubject').value;
+            let filtered = allFlashcardSets;
+            if (search) filtered = filtered.filter(set => (set.name && set.name.toLowerCase().includes(search)) || (set.code &&
+                    set.code.toLowerCase().includes(search)) || (set.description && set.description.toLowerCase().includes(
+                    search)));
+            if (subject) filtered = filtered.filter(set => set.lessons ? set.lessons.some(l => l.subject === subject) : false);
+            displayFlashcardSets(filtered);
+        }
+
+        function displayFlashcardSets(sets) {
+            const container = document.getElementById('flashcardSetsList');
+            if (sets.length === 0) { container.innerHTML = '<p style="color:#718096;">📭 لا توجد مجموعات</p>'; return; }
+            let html = '';
+            sets.forEach(set => {
+                const lessonsList = set.lessons ? set.lessons.map(l => l.lesson).join(', ') : 'جميع الدروس';
+                const subjectsList = set.lessons ? [...new Set(set.lessons.map(l => l.subject))].join(', ') :
+                    'جميع المواد';
+                const cardCount = set.questions ? set.questions.length : 0;
+                const createdAt = set.createdAt ? new Date(set.createdAt.seconds * 1000).toLocaleDateString(
+                    'ar-SA') : 'غير معروف';
+                const s = set.settings || {};
+                html += `
+                    <div class="flashcard-set-item" id="fc_${set.id}">
+                        <div class="set-header">
+                            <div><strong>📝 ${set.name}</strong> <span class="set-code">${set.code}</span></div>
+                            <div><span class="badge ${set.isActive?'badge-success':'badge-danger'}">${set.isActive?'✅ نشط':'⛔ غير نشط'}</span></div>
+                        </div>
+                        <div class="set-info">
+                            <span>📚 ${subjectsList}</span>
+                            <span>📖 ${lessonsList}</span>
+                            <span>🃏 ${cardCount} بطاقة</span>
+                            <span>📅 ${createdAt}</span>
+                        </div>
+                        <div class="set-settings">
+                            <div class="setting-item"><strong>🏆 إتقان:</strong> ${s.mastery?.correctCountRequired||2} مرات ${s.mastery?.type==='consecutive'?'(متتالية)':'(إجمالي)'}</div>
+                            <div class="setting-item"><strong>🔄 تكرار:</strong> ✅ ${s.repetition?.correctRepeatAfter||10} | ❌ ${s.repetition?.wrongRepeatAfter||3}</div>
+                            <div class="setting-item"><strong>📊 جلسة:</strong> ${s.session?.maxCardsPerSession||50} بطاقة</div>
+                            <div class="setting-item"><strong>⚙️:</strong> ${s.advanced?.shuffleQuestions?'🔀 عشوائي':''} ${s.advanced?.shuffleOptions?'🔄 خلط':''} ${s.advanced?.spacedRepetition?'🧠 متباعد':''}</div>
+                            <div class="setting-item"><strong>⭐ نقاط:</strong> صحيح ${s.motivation?.pointsPerCorrect||5} | إتقان ${s.motivation?.bonusPerMastery||10}</div>
+                        </div>
+                        <div class="set-actions">
+                            <button class="btn btn-warning btn-xs" onclick="openEditFlashcardModal('${set.id}')">✏️</button>
+                            <button class="btn btn-danger btn-xs" onclick="deleteFlashcardSet('${set.id}')">🗑️</button>
+                            <button class="btn btn-info btn-xs" onclick="copyFlashcardCode('${set.code}')">📋 نسخ</button>
+                            <button class="btn btn-success btn-xs" onclick="viewFlashcardStats('${set.id}')">📊</button>
+                        </div>
+                    </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function copyFlashcardCode(code) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(code).then(() => {
+                    showMessage('flashcardSetsList', `✅ تم نسخ: ${code}`, 'success');
+                    setTimeout(() => document.getElementById('flashcardSetsList').innerHTML = '', 1500);
+                }).catch(() => fallbackCopy(code));
+            } else fallbackCopy(code);
+        }
+
+        function fallbackCopy(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            showMessage('flashcardSetsList', `✅ تم نسخ: ${text}`, 'success');
+        }
+
+        function deleteFlashcardSet(id) {
+            if (!hasPermission('manage_flashcards')) return showMessage('flashcardSetsList', '⛔ لا صلاحية', 'error');
+            if (!confirm('⚠️ حذف المجموعة؟')) return;
+            db.collection('flashcard_sets').doc(id).delete().then(() => {
+                logAdminActivity('delete_flashcard', `حذف مجموعة: ${id}`);
+                loadFlashcardSets();
+                showMessage('flashcardSetsList', '✅ تم الحذف', 'success');
+            });
+        }
+
+        function openEditFlashcardModal(id) {
+            if (!hasPermission('manage_flashcards')) return showMessage('flashcardSetsList', '⛔ لا صلاحية', 'error');
+            const set = allFlashcardSets.find(s => s.id === id);
+            if (!set) return;
+            editingFlashcardId = id;
+            const s = set.settings || {};
+
+            document.getElementById('editFlashcardSetName').value = set.name || '';
+            document.getElementById('editFlashcardSetDescription').value = set.description || '';
+            document.getElementById('editFlashcardCode').value = set.code || '';
+
+            document.getElementById('editFlashcardMasteryCount').value = s.mastery?.correctCountRequired || 2;
+            document.getElementById('editFlashcardMasteryType').value = s.mastery?.type || 'consecutive';
+            document.getElementById('editFlashcardMaxAttempts').value = s.mastery?.maxAttempts || 0;
+
+            document.getElementById('editFlashcardCorrectRepeat').value = s.repetition?.correctRepeatAfter || 10;
+            document.getElementById('editFlashcardWrongRepeat').value = s.repetition?.wrongRepeatAfter || 3;
+            document.getElementById('editFlashcardMaxRepetitions').value = s.repetition?.maxRepetitions || 0;
+
+            document.getElementById('editFlashcardSessionMax').value = s.session?.maxCardsPerSession || 50;
+            document.getElementById('editFlashcardShowAnswerImmediately').checked = s.session?.showAnswerImmediately !== false;
+            document.getElementById('editFlashcardShowCorrectAfterWrong').checked = s.session?.showCorrectAfterWrong !==
+                false;
+            document.getElementById('editFlashcardShowProgress').checked = s.session?.showProgress !== false;
+
+            document.getElementById('editFlashcardSpacedRepetition').checked = s.advanced?.spacedRepetition || false;
+            document.getElementById('editFlashcardShuffleQuestions').checked = s.advanced?.shuffleQuestions !== false;
+            document.getElementById('editFlashcardShuffleOptions').checked = s.advanced?.shuffleOptions !== false;
+            document.getElementById('editFlashcardAutoAdapt').checked = s.advanced?.autoAdapt !== false;
+
+            document.getElementById('editFlashcardPointsCorrect').value = s.motivation?.pointsPerCorrect || 5;
+            document.getElementById('editFlashcardPointsWrong').value = s.motivation?.pointsPerWrong || 0;
+            document.getElementById('editFlashcardPointsMastery').value = s.motivation?.bonusPerMastery || 10;
+
+            document.getElementById('editFlashcardModal').style.display = 'block';
+            document.getElementById('editFlashcardResult').innerHTML = '';
+        }
+
+        function closeEditFlashcardModal() { document.getElementById('editFlashcardModal').style.display = 'none';
+            editingFlashcardId = null; }
+
+        function saveFlashcardChanges() {
+            if (!editingFlashcardId) return showMessage('editFlashcardResult', '❌ لا توجد مجموعة', 'error');
+            const name = document.getElementById('editFlashcardSetName').value.trim();
+            const description = document.getElementById('editFlashcardSetDescription').value.trim();
+            const code = document.getElementById('editFlashcardCode').value.trim();
+            if (!name) return showMessage('editFlashcardResult', '❌ أدخل اسم المجموعة', 'error');
+            if (!code) return showMessage('editFlashcardResult', '❌ أدخل الكود', 'error');
+
+            const settings = {
+                mastery: {
+                    correctCountRequired: parseInt(document.getElementById('editFlashcardMasteryCount').value) || 2,
+                    type: document.getElementById('editFlashcardMasteryType').value,
+                    maxAttempts: parseInt(document.getElementById('editFlashcardMaxAttempts').value) || 0
+                },
+                repetition: {
+                    correctRepeatAfter: parseInt(document.getElementById('editFlashcardCorrectRepeat').value) || 10,
+                    wrongRepeatAfter: parseInt(document.getElementById('editFlashcardWrongRepeat').value) || 3,
+                    maxRepetitions: parseInt(document.getElementById('editFlashcardMaxRepetitions').value) || 0
+                },
+                session: {
+                    maxCardsPerSession: parseInt(document.getElementById('editFlashcardSessionMax').value) || 50,
+                    showAnswerImmediately: document.getElementById('editFlashcardShowAnswerImmediately').checked,
+                    showCorrectAfterWrong: document.getElementById('editFlashcardShowCorrectAfterWrong').checked,
+                    showProgress: document.getElementById('editFlashcardShowProgress').checked
+                },
+                advanced: {
+                    spacedRepetition: document.getElementById('editFlashcardSpacedRepetition').checked,
+                    shuffleQuestions: document.getElementById('editFlashcardShuffleQuestions').checked,
+                    shuffleOptions: document.getElementById('editFlashcardShuffleOptions').checked,
+                    autoAdapt: document.getElementById('editFlashcardAutoAdapt').checked
+                },
+                motivation: {
+                    pointsPerCorrect: parseInt(document.getElementById('editFlashcardPointsCorrect').value) || 5,
+                    pointsPerWrong: parseInt(document.getElementById('editFlashcardPointsWrong').value) || 0,
+                    bonusPerMastery: parseInt(document.getElementById('editFlashcardPointsMastery').value) || 10
+                }
+            };
+
+            db.collection('flashcard_sets').doc(editingFlashcardId).update({
+                name,
+                description,
+                code,
+                settings,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                logAdminActivity('edit_flashcard', `تعديل مجموعة: ${editingFlashcardId}`);
+                showMessage('editFlashcardResult', '✅ تم الحفظ', 'success');
+                setTimeout(() => { closeEditFlashcardModal();
+                    loadFlashcardSets(); }, 1500);
+            }).catch(error => showMessage('editFlashcardResult', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function viewFlashcardStats(id) {
+            const set = allFlashcardSets.find(s => s.id === id);
+            if (!set) return;
+            db.collection('flashcard_results').where('setCode', '==', set.code).orderBy('completedAt', 'desc').limit(50).get()
+                .then(snapshot => {
+                    if (snapshot.empty) {
+                        showMessage('flashcardSetsList', '📊 لا توجد جلسات لهذه المجموعة', 'info');
+                        return;
+                    }
+                    const sessions = [];
+                    let totalCorrect = 0,
+                        totalCards = 0,
+                        totalStudents = new Set();
+                    snapshot.forEach(doc => {
+                        const d = doc.data();
+                        sessions.push(d);
+                        totalCorrect += d.correctCount || 0;
+                        totalCards += d.totalCards || 0;
+                        if (d.studentName) totalStudents.add(d.studentName);
+                    });
+                    const avgAccuracy = totalCards > 0 ? Math.round((totalCorrect / totalCards) * 100) : 0;
+                    const avgCards = sessions.length > 0 ? Math.round(totalCards / sessions.length) : 0;
+                    let html =
+                        `<div style="padding:15px;background:#f7fafc;border-radius:8px;">
+                        <h4>📊 إحصائيات "${set.name}"</h4>
+                        <div class="stats-grid" style="margin-top:15px;">
+                            <div class="stat-card"><h3>👥 الطلاب</h3><div class="number">${totalStudents.size}</div></div>
+                            <div class="stat-card"><h3>📊 الجلسات</h3><div class="number">${sessions.length}</div></div>
+                            <div class="stat-card"><h3>🃏 متوسط البطاقات</h3><div class="number">${avgCards}</div></div>
+                            <div class="stat-card"><h3>🎯 نسبة النجاح</h3><div class="number">${avgAccuracy}%</div></div>
+                        </div>
+                        <div style="margin-top:15px;max-height:200px;overflow-y:auto;">
+                            <h5>📋 آخر الجلسات</h5>
+                            ${sessions.slice(0,10).map(s => `
+                                <div class="question-item" style="border-right-color:${(s.percentage||0)>=60?'#48bb78':'#fc8181'};">
+                                    <strong>👤 ${s.studentName}</strong>
+                                    <span>✅ ${s.correctCount}/${s.totalCards}</span>
+                                    <span style="color:#718096;font-size:12px;">${new Date(s.completedAt?.seconds*1000||Date.now()).toLocaleDateString('ar-SA')}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>`;
+                    showMessage('flashcardSetsList', html, 'info');
+                }).catch(error => showMessage('flashcardSetsList', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        // ============================================================
+        // CLOSE MODALS ON OUTSIDE CLICK
+        // ============================================================
+        window.onclick = function(event) {
+            const modals = ['editModal', 'editExamModal', 'resultModal', 'createFlashcardModal', 'editFlashcardModal'];
+            modals.forEach(id => {
+                const modal = document.getElementById(id);
+                if (event.target === modal) {
+                    if (id === 'editModal') closeEditModal();
+                    else if (id === 'editExamModal') closeEditExamModal();
+                    else if (id === 'resultModal') closeResultModal();
+                    else if (id === 'createFlashcardModal') closeCreateFlashcardModal();
+                    else if (id === 'editFlashcardModal') closeEditFlashcardModal();
+                }
+            });
+        };
+
+        // ============================================================
+        // INITIALIZE
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('adminPassword').addEventListener('keypress', e => { if (e.key === 'Enter')
+                    adminLogin(); });
+            document.getElementById('adminUsername').addEventListener('keypress', e => { if (e.key === 'Enter')
+                    adminLogin(); });
+            document.getElementById('examLessonSelect').addEventListener('change', function() {
+                document.getElementById('examLesson').value = this.value;
+            });
+            document.getElementById('examSubjectSelect').addEventListener('change', function() {
+                document.getElementById('examSubject').value = this.value;
+                loadLessonsForSubject();
+            });
+            toggleScheduleFields();
+            toggleEditScheduleFields();
+            document.getElementById('scheduleType').addEventListener('change', toggleScheduleFields);
+            document.getElementById('editScheduleType').addEventListener('change', toggleEditScheduleFields);
+            document.getElementById('noEndDate').addEventListener('change', function() {
+                document.getElementById('recurrenceEndDate').disabled = this.checked;
+            });
+            document.getElementById('editNoEndDate').addEventListener('change', function() {
+                document.getElementById('editRecurrenceEndDate').disabled = this.checked;
+            });
+        });
+
+        // ============================================================
+        // EXPOSE FUNCTIONS TO GLOBAL
+        // ============================================================
+        window.adminLogin = adminLogin;
+        window.logoutAdmin = logoutAdmin;
+        window.showTab = showTab;
+        window.importQuestions = importQuestions;
+        window.createExam = createExam;
+        window.deleteQuestion = deleteQuestion;
+        window.deleteExam = deleteExam;
+        window.deleteResult = deleteResult;
+        window.clearAllQuestions = clearAllQuestions;
+        window.clearAllExams = clearAllExams;
+        window.clearAllResults = clearAllResults;
+        window.addAdmin = addAdmin;
+        window.deleteAdmin = deleteAdmin;
+        window.loadAllData = loadAllData;
+        window.openEditModal = openEditModal;
+        window.closeEditModal = closeEditModal;
+        window.saveEditedQuestion = saveEditedQuestion;
+        window.loadSubjects = loadSubjects;
+        window.loadLessonsForSubject = loadLessonsForSubject;
+        window.viewResultDetails = viewResultDetails;
+        window.closeResultModal = closeResultModal;
+        window.applyFilters = applyFilters;
+        window.applyResultsFilters = applyResultsFilters;
+        window.selectAllQuestions = selectAllQuestions;
+        window.deselectAllQuestions = deselectAllQuestions;
+        window.toggleQuestion = toggleQuestion;
+        window.deleteSelectedQuestions = deleteSelectedQuestions;
+        window.refreshQuestions = refreshQuestions;
+        window.hasPermission = hasPermission;
+        window.openEditExamModal = openEditExamModal;
+        window.closeEditExamModal = closeEditExamModal;
+        window.generateNewExamCode = generateNewExamCode;
+        window.saveExamChanges = saveExamChanges;
+        window.addQuestionToExam = addQuestionToExam;
+        window.removeExamQuestion = removeExamQuestion;
+        window.removeSelectedExamQuestions = removeSelectedExamQuestions;
+        window.toggleExamQuestion = toggleExamQuestion;
+        window.filterExams = filterExams;
+        window.refreshExams = refreshExams;
+        window.loadAllExams = loadAllExams;
+        window.loadLogs = loadLogs;
+        window.clearAllLogs = clearAllLogs;
+        window.logAdminActivity = logAdminActivity;
+        window.loadFlashcardSets = loadFlashcardSets;
+        window.openCreateFlashcardSet = openCreateFlashcardSet;
+        window.closeCreateFlashcardModal = closeCreateFlashcardModal;
+        window.createFlashcardSet = createFlashcardSet;
+        window.deleteFlashcardSet = deleteFlashcardSet;
+        window.openEditFlashcardModal = openEditFlashcardModal;
+        window.closeEditFlashcardModal = closeEditFlashcardModal;
+        window.saveFlashcardChanges = saveFlashcardChanges;
+        window.filterFlashcardSets = filterFlashcardSets;
+        window.copyFlashcardCode = copyFlashcardCode;
+        window.viewFlashcardStats = viewFlashcardStats;
+        window.toggleFlashcardLesson = toggleFlashcardLesson;
+        window.setFlashcardCount = setFlashcardCount;
+        window.generateFlashcardCode = generateFlashcardCode;
+        window.updateFlashcardLessonSelector = updateFlashcardLessonSelector;
+        window.updateFlashcardPreview = updateFlashcardPreview;
+        window.getSelectedFlashcardQuestions = getSelectedFlashcardQuestions;
+        window.switchSettingsTab = switchSettingsTab;
+        window.resetFlashcardSettings = resetFlashcardSettings;
+        window.resetEditFlashcardSettings = resetEditFlashcardSettings;
+        window.toggleScheduleFields = toggleScheduleFields;
+        window.toggleEditScheduleFields = toggleEditScheduleFields;
+    </script>
+</body>
+</html>

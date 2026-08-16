@@ -1,0 +1,2092 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام التعلم الذكي - بطاقات واختبارات</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        /* ===== الأنماط الأساسية ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            width: 100%;
+            max-width: 900px;
+        }
+        .login-container {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .login-container h2 {
+            text-align: center;
+            margin-bottom: 10px;
+            color: #2d3748;
+            font-size: 28px;
+        }
+        .login-container .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #333;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .form-group input:disabled {
+            background: #f7fafc;
+            color: #4a5568;
+            cursor: not-allowed;
+        }
+        .form-group select {
+            appearance: auto;
+        }
+        .btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-google {
+            background: #4285F4;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .btn-google:hover {
+            background: #3367D6;
+        }
+        .btn-google img {
+            width: 20px;
+            height: 20px;
+        }
+        .btn-secondary {
+            background: #a0aec0;
+        }
+        .btn-secondary:hover {
+            background: #718096;
+        }
+        .btn-success {
+            background: #48bb78;
+        }
+        .btn-success:hover {
+            background: #38a169;
+        }
+        .btn-danger {
+            background: #fc8181;
+        }
+        .btn-danger:hover {
+            background: #f56565;
+        }
+        .btn-warning {
+            background: #ed8936;
+        }
+        .btn-warning:hover {
+            background: #dd6b20;
+        }
+        .btn-sm {
+            padding: 8px 20px;
+            font-size: 14px;
+            width: auto;
+        }
+        .btn-xs {
+            padding: 4px 12px;
+            font-size: 12px;
+            width: auto;
+        }
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .alert-success {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .alert-error {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .alert-info {
+            background: #bee3f8;
+            color: #2a4365;
+        }
+        .alert-warning {
+            background: #fefcbf;
+            color: #744210;
+        }
+        .hidden {
+            display: none !important;
+        }
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .google-user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 15px;
+            background: #f0f4ff;
+            border-radius: 8px;
+            border: 1px solid #bee3f8;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        .google-user-info .avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #667eea;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .google-user-info .user-details {
+            flex: 1;
+        }
+        .google-user-info .user-details .name {
+            font-weight: bold;
+            color: #2d3748;
+        }
+        .google-user-info .user-details .email {
+            font-size: 14px;
+            color: #718096;
+        }
+        .google-user-info .logout-google-btn {
+            background: #fc8181;
+            color: white;
+            border: none;
+            padding: 4px 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .google-user-info .logout-google-btn:hover {
+            background: #f56565;
+        }
+
+        /* ===== وضع الاختبار ===== */
+        .mode-selector {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .mode-selector button {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .mode-selector button.active {
+            border-color: #667eea;
+            background: #ebf4ff;
+            color: #667eea;
+        }
+        .mode-selector button:hover:not(.active) {
+            background: #f7fafc;
+        }
+
+        /* ===== عرض الأسئلة ===== */
+        .exam-question {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px 25px;
+            margin-bottom: 25px;
+            border-right: 5px solid #667eea;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .exam-question h4 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+        .exam-options {
+            display: grid;
+            gap: 12px;
+            padding: 5px 0;
+        }
+        .exam-options label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 18px;
+            background: white;
+            border-radius: 10px;
+            border: 2px solid #e2e8f0;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+        }
+        .exam-options label:hover {
+            background: #f0f4ff;
+            border-color: #667eea;
+        }
+        .exam-options label input[type="radio"],
+        .exam-options label input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .exam-options label input[type="text"] {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        /* ===== بقية الأنماط ===== */
+        .exam-container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .exam-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #e2e8f0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .exam-header h2 {
+            color: #2d3748;
+        }
+        .exam-header .info {
+            color: #718096;
+        }
+        .exam-timer {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .exam-timer.warning {
+            color: #fc8181;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            50% {
+                opacity: 0.5;
+            }
+        }
+        .flashcard {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            margin-bottom: 20px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            transition: all 0.3s;
+            border-right: 5px solid #667eea;
+        }
+        .flashcard.correct {
+            border-right-color: #48bb78;
+        }
+        .flashcard.wrong {
+            border-right-color: #fc8181;
+        }
+        .flashcard .card-number {
+            color: #718096;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .flashcard .question-text {
+            font-size: 22px;
+            font-weight: bold;
+            color: #2d3748;
+            margin-bottom: 20px;
+        }
+        .flashcard .options {
+            display: grid;
+            gap: 10px;
+        }
+        .flashcard .options label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: #f7fafc;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+        .flashcard .options label:hover {
+            background: #edf2f7;
+        }
+        .flashcard .options label.selected {
+            border-color: #667eea;
+            background: #ebf4ff;
+        }
+        .flashcard .options input[type="radio"],
+        .flashcard .options input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+        .flashcard .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        .flashcard .feedback.correct {
+            background: #c6f6d5;
+            color: #22543d;
+        }
+        .flashcard .feedback.wrong {
+            background: #fed7d7;
+            color: #742a2a;
+        }
+        .flashcard .repeat-info {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #718096;
+            text-align: center;
+        }
+        .flashcard-progress {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f7fafc;
+            border-radius: 8px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .flashcard-progress .progress-text {
+            font-weight: bold;
+            color: #4a5568;
+        }
+        .flashcard-progress .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            min-width: 100px;
+        }
+        .flashcard-progress .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.5s;
+        }
+        .flashcard-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .flashcard-actions .btn {
+            width: auto;
+            padding: 12px 30px;
+        }
+        .flashcard-result-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .flashcard-result-stats .stat {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .flashcard-result-stats .stat .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .flashcard-result-stats .stat .label {
+            font-size: 14px;
+            color: #718096;
+        }
+        .flashcard-result-details {
+            max-height: 400px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+        .flashcard-result-details .detail-item {
+            padding: 10px 15px;
+            margin-bottom: 5px;
+            border-radius: 5px;
+            border-right: 3px solid #667eea;
+            background: #f7fafc;
+        }
+        .flashcard-result-details .detail-item.correct {
+            border-right-color: #48bb78;
+            background: #f0fff4;
+        }
+        .flashcard-result-details .detail-item.wrong {
+            border-right-color: #fc8181;
+            background: #fff5f5;
+        }
+        .flashcard-set-info {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-right: 4px solid #667eea;
+        }
+        .flashcard-set-info .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 14px;
+        }
+        .flashcard-set-info .info-row:last-child {
+            border-bottom: none;
+        }
+        .flashcard-set-info .label {
+            color: #718096;
+        }
+        .flashcard-set-info .value {
+            color: #2d3748;
+            font-weight: bold;
+        }
+        .shuffle-notice {
+            background: #ebf8ff;
+            color: #2b6cb0;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #bee3f8;
+            text-align: center;
+        }
+        .exam-info-box {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-right: 4px solid #667eea;
+        }
+        .exam-info-box .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .exam-info-box .info-row:last-child {
+            border-bottom: none;
+        }
+        .exam-info-box .label {
+            color: #718096;
+            font-weight: bold;
+        }
+        .exam-info-box .value {
+            color: #2d3748;
+        }
+        .result-box {
+            background: #f7fafc;
+            padding: 30px;
+            border-radius: 10px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        .result-box h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+        }
+        .result-box .score {
+            font-size: 48px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .result-box .percentage {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .back-btn {
+            background: #a0aec0;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 10px;
+        }
+        .back-btn:hover {
+            background: #718096;
+        }
+        .correct-answer {
+            color: #48bb78;
+            font-weight: bold;
+            margin-top: 10px;
+            padding: 10px;
+            background: #f0fff4;
+            border-radius: 5px;
+            border-right: 3px solid #48bb78;
+        }
+        .wrong-answer {
+            color: #fc8181;
+            font-weight: bold;
+            margin-top: 10px;
+            padding: 10px;
+            background: #fff5f5;
+            border-radius: 5px;
+            border-right: 3px solid #fc8181;
+        }
+        .user-answer {
+            margin-top: 10px;
+            padding: 10px;
+            background: #edf2f7;
+            border-radius: 5px;
+        }
+        .mastery-badge {
+            display: inline-block;
+            background: #48bb78;
+            color: white;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        .attempts-info {
+            font-size: 13px;
+            color: #718096;
+            margin-top: 5px;
+        }
+        .points-display {
+            display: inline-block;
+            background: #fefcbf;
+            color: #744210;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-right: 8px;
+        }
+        .question-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 20px;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .question-nav .btn {
+            width: auto;
+        }
+        .question-indicator {
+            color: #718096;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .login-container,
+            .exam-container {
+                padding: 20px;
+            }
+            .exam-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            .flashcard {
+                padding: 20px;
+                min-height: 200px;
+            }
+            .flashcard .question-text {
+                font-size: 18px;
+            }
+            .mode-selector {
+                flex-direction: column;
+            }
+            .flashcard-progress {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .question-nav {
+                flex-direction: column;
+            }
+            .exam-options label {
+                padding: 10px 14px;
+                font-size: 15px;
+            }
+            .google-user-info {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- شاشة تسجيل الدخول -->
+        <div id="loginScreen" class="login-container">
+            <h2>📚 نظام التعلم الذكي</h2>
+            <p class="subtitle">اختر نوع الدخول وأدخل المعلومات</p>
+
+            <!-- زر تسجيل الدخول ب Google -->
+            <button class="btn btn-google" onclick="googleSignIn()" id="googleSignInBtn">
+                <svg width="20" height="20" viewBox="0 0 48 48">
+                    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+                    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+                    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+                    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+                </svg>
+                تسجيل الدخول ب Google
+            </button>
+
+            <div id="googleUserInfo" class="google-user-info hidden">
+                <div class="avatar" id="googleAvatar">G</div>
+                <div class="user-details">
+                    <div class="name" id="googleDisplayName">المستخدم</div>
+                    <div class="email" id="googleEmail">user@gmail.com</div>
+                </div>
+                <button class="logout-google-btn" onclick="googleSignOut()">تسجيل الخروج</button>
+            </div>
+
+            <hr style="margin: 20px 0; border: none; border-top: 1px solid #e2e8f0;">
+
+            <div class="mode-selector">
+                <button id="modeExam" class="active" onclick="setMode('exam')">📝 اختبار</button>
+                <button id="modeFlashcard" onclick="setMode('flashcard')">🃏 بطاقات تعلم</button>
+            </div>
+
+            <div class="form-group">
+                <label>👤 اسم المستخدم</label>
+                <input type="text" id="studentName" placeholder="أدخل اسمك الكامل">
+            </div>
+
+            <div class="form-group" id="emailGroup">
+                <label>📧 البريد الإلكتروني</label>
+                <input type="email" id="studentEmail" placeholder="أدخل بريدك الإلكتروني (اختياري)">
+            </div>
+
+            <div class="form-group">
+                <label id="codeLabel">🔑 كود الاختبار</label>
+                <input type="text" id="examCode" placeholder="أدخل الكود">
+            </div>
+
+            <div id="flashcardSettings" class="hidden">
+                <div class="form-group">
+                    <label>📊 عدد البطاقات</label>
+                    <select id="flashcardCardCount">
+                        <option value="5">5 بطاقات</option>
+                        <option value="10" selected>10 بطاقات</option>
+                        <option value="15">15 بطاقة</option>
+                        <option value="20">20 بطاقة</option>
+                        <option value="30">30 بطاقة</option>
+                        <option value="50">50 بطاقة</option>
+                        <option value="all">كل البطاقات</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn" onclick="enterExam()" id="enterBtn">🚀 دخول</button>
+            <div id="loginMessage" style="margin-top:15px;"></div>
+        </div>
+
+        <!-- شاشة المحتوى -->
+        <div id="examScreen" class="exam-container hidden">
+            <div class="exam-header">
+                <div>
+                    <h2 id="examTitle">المحتوى</h2>
+                    <span class="info" id="studentNameDisplay"></span>
+                    <span id="examModeDisplay" style="display:block;font-size:14px;color:#667eea;font-weight:bold;"></span>
+                </div>
+                <div id="timerContainer">
+                    <span class="exam-timer" id="examTimer">⏱️ 30:00</span>
+                </div>
+            </div>
+
+            <div class="exam-info-box" id="examInfoBox">
+                <div class="info-row"><span class="label">📝 الاسم:</span><span class="value" id="examNameDisplay">-</span></div>
+                <div class="info-row"><span class="label">📚 الموضوع:</span><span class="value" id="examSubjectDisplay">-</span></div>
+                <div class="info-row"><span class="label">📖 الدرس:</span><span class="value" id="examLessonDisplay">-</span></div>
+                <div class="info-row"><span class="label">📕 الكتاب:</span><span class="value" id="examBookDisplay">-</span></div>
+                <div class="info-row"><span class="label">📊 الدرجة:</span><span class="value" id="examTotalScoreDisplay">-</span></div>
+                <div class="info-row"><span class="label">📝 عدد الأسئلة:</span><span class="value" id="examQuestionsCountDisplay">-</span></div>
+                <div class="info-row"><span class="label">⏱️ المدة:</span><span class="value" id="examDurationDisplay">-</span></div>
+            </div>
+
+            <div class="flashcard-set-info" id="flashcardSetInfo" style="display:none;">
+                <div class="info-row"><span class="label">📝 المجموعة:</span><span class="value" id="flashcardSetNameDisplay">-</span></div>
+                <div class="info-row"><span class="label">📚 الموضوع:</span><span class="value" id="flashcardSubjectDisplay">-</span></div>
+                <div class="info-row"><span class="label">📖 الدروس:</span><span class="value" id="flashcardLessonsDisplay">-</span></div>
+                <div class="info-row"><span class="label">🃏 البطاقات:</span><span class="value" id="flashcardTotalDisplay">-</span></div>
+                <div class="info-row"><span class="label">⚙️ الإعدادات:</span><span class="value" id="flashcardSettingsDisplay">-</span></div>
+                <div class="info-row"><span class="label">⭐ النقاط:</span><span class="value" id="flashcardPointsDisplay">-</span></div>
+            </div>
+
+            <div class="shuffle-notice" id="shuffleNotice">🔄 تم ترتيب الأسئلة بشكل عشوائي</div>
+
+            <div id="examQuestions"></div>
+
+            <div id="examControls">
+                <button class="btn" onclick="submitExam()" id="submitBtn">📤 تسليم</button>
+            </div>
+
+            <div id="examResult"></div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // FIREBASE CONFIG
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyB6zuZYQ5lMa9Mzla1YoMaZhYWsMTjP1aY",
+            authDomain: "mufaser-c0d23.firebaseapp.com",
+            projectId: "mufaser-c0d23",
+            storageBucket: "mufaser-c0d23.firebasestorage.app",
+            messagingSenderId: "958065875554",
+            appId: "1:958065875554:web:38c7ccfddb7e6338d30f3b"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // ============================================================
+        // GLOBAL VARIABLES
+        // ============================================================
+        let currentMode = 'exam';
+        let currentExam = null;
+        let currentFlashcardSet = null;
+        let examTimer = null;
+        let timeLeft = 1800;
+        let currentStudentName = '';
+        let currentStudentEmail = '';
+        let isSubmitted = false;
+        let examDuration = 1800;
+        let shuffledQuestions = [];
+        let googleUser = null;
+
+        // Flashcard variables
+        let flashcardQuestions = [];
+        let flashcardQueue = [];
+        let flashcardResults = [];
+        let flashcardAnswered = false;
+        let flashcardSessionStart = null;
+        let flashcardCorrectCount = {};
+        let flashcardTotalAttempts = {};
+        let flashcardSettings = {};
+        let flashcardPoints = 0;
+        let flashcardMasteredCount = 0;
+
+        // Exam settings
+        let displayMode = 'all';
+        let currentQuestionIndex = 0;
+        let requireAnswer = false;
+        let showCorrectAnswers = 'immediate';
+        let showResultImmediately = true;
+        let allowRetake = '0';
+        let examMaxStudents = 0;
+        let examPassword = '';
+        let collectEmail = 'required';
+
+        // ============================================================
+        // AUTH FUNCTIONS
+        // ============================================================
+        function googleSignIn() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider)
+                .then(result => {
+                    googleUser = result.user;
+                    updateGoogleUserInfo(googleUser);
+                    // ملء البريد الإلكتروني تلقائياً
+                    document.getElementById('studentEmail').value = googleUser.email || '';
+                    document.getElementById('studentEmail').disabled = true;
+                    // ملء اسم المستخدم تلقائياً إذا كان فارغاً
+                    if (!document.getElementById('studentName').value.trim()) {
+                        document.getElementById('studentName').value = googleUser.displayName || googleUser.email || '';
+                    }
+                    showMessage('loginMessage', '✅ تم تسجيل الدخول بنجاح عبر Google', 'success');
+                })
+                .catch(error => {
+                    showMessage('loginMessage', '❌ فشل تسجيل الدخول: ' + error.message, 'error');
+                });
+        }
+
+        function googleSignOut() {
+            auth.signOut().then(() => {
+                googleUser = null;
+                document.getElementById('googleUserInfo').classList.add('hidden');
+                document.getElementById('googleSignInBtn').style.display = 'flex';
+                document.getElementById('studentEmail').value = '';
+                document.getElementById('studentEmail').disabled = false;
+                showMessage('loginMessage', '✅ تم تسجيل الخروج من Google', 'success');
+            }).catch(error => {
+                showMessage('loginMessage', '❌ خطأ في تسجيل الخروج: ' + error.message, 'error');
+            });
+        }
+
+        function updateGoogleUserInfo(user) {
+            if (!user) {
+                document.getElementById('googleUserInfo').classList.add('hidden');
+                document.getElementById('googleSignInBtn').style.display = 'flex';
+                return;
+            }
+            document.getElementById('googleUserInfo').classList.remove('hidden');
+            document.getElementById('googleSignInBtn').style.display = 'none';
+            document.getElementById('googleAvatar').textContent = user.displayName ? user.displayName.charAt(0).toUpperCase() :
+                'G';
+            document.getElementById('googleDisplayName').textContent = user.displayName || 'مستخدم Google';
+            document.getElementById('googleEmail').textContent = user.email || '';
+        }
+
+        // ============================================================
+        // UTILITY FUNCTIONS
+        // ============================================================
+        function shuffleArray(array) {
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function shuffleQuestionOptions(question) {
+            if (question.type !== 'single' && question.type !== 'multiple') return question;
+            const options = [...question.options];
+            const answer = question.answer;
+            const pairs = options.map((text, index) => ({
+                text: text,
+                isCorrect: Array.isArray(answer) ? answer.includes(index) : answer === index
+            }));
+            const shuffledPairs = shuffleArray(pairs);
+            const newOptions = shuffledPairs.map(p => p.text);
+            let newAnswer;
+            if (Array.isArray(answer)) {
+                newAnswer = shuffledPairs.map((p, idx) => p.isCorrect ? idx : -1).filter(idx => idx !== -1);
+            } else {
+                newAnswer = shuffledPairs.findIndex(p => p.isCorrect);
+            }
+            return { ...question, options: newOptions, answer: newAnswer };
+        }
+
+        function showMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            if (el) el.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+        }
+
+        // ============================================================
+        // SET MODE
+        // ============================================================
+        function setMode(mode) {
+            currentMode = mode;
+            document.getElementById('modeExam').classList.toggle('active', mode === 'exam');
+            document.getElementById('modeFlashcard').classList.toggle('active', mode === 'flashcard');
+
+            const codeLabel = document.getElementById('codeLabel');
+            const flashcardSettings = document.getElementById('flashcardSettings');
+
+            if (mode === 'exam') {
+                codeLabel.textContent = '🔑 كود الاختبار';
+                document.getElementById('examCode').placeholder = 'أدخل كود الاختبار';
+                flashcardSettings.classList.add('hidden');
+            } else {
+                codeLabel.textContent = '🔑 كود مجموعة البطاقات';
+                document.getElementById('examCode').placeholder = 'أدخل كود المجموعة (مثال: FC7A2B)';
+                flashcardSettings.classList.remove('hidden');
+            }
+            document.getElementById('loginMessage').innerHTML = '';
+        }
+
+        // ============================================================
+        // ENTER EXAM / FLASHCARD
+        // ============================================================
+        function enterExam() {
+            const name = document.getElementById('studentName').value.trim();
+            const email = document.getElementById('studentEmail').value.trim();
+            const code = document.getElementById('examCode').value.trim();
+
+            if (!name) {
+                showMessage('loginMessage', '❌ الرجاء إدخال اسم المستخدم', 'error');
+                return;
+            }
+            if (!code) {
+                showMessage('loginMessage', '❌ الرجاء إدخال الكود', 'error');
+                return;
+            }
+
+            currentStudentName = name;
+            currentStudentEmail = email;
+
+            if (currentMode === 'exam') {
+                enterExamMode(name, email, code);
+            } else {
+                enterFlashcardMode(name, code);
+            }
+        }
+
+        // ============================================================
+        // EXAM MODE
+        // ============================================================
+        function enterExamMode(name, email, code) {
+            db.collection('exams').where('code', '==', code).get()
+                .then(snapshot => {
+                    if (snapshot.empty) {
+                        showMessage('loginMessage', '❌ كود الاختبار غير صحيح', 'error');
+                        return;
+                    }
+                    const doc = snapshot.docs[0];
+                    const exam = doc.data();
+                    currentExam = { id: doc.id, ...exam };
+
+                    // إظهار/إخفاء حقل البريد الإلكتروني حسب الإعداد
+                    const emailGroup = document.getElementById('emailGroup');
+                    collectEmail = exam.collectEmail || 'required';
+
+                    // إذا كان المستخدم مسجلاً عبر Google، نستخدم بريده
+                    if (googleUser && googleUser.email) {
+                        document.getElementById('studentEmail').value = googleUser.email;
+                        document.getElementById('studentEmail').disabled = true;
+                    }
+
+                    if (collectEmail === 'no') {
+                        emailGroup.style.display = 'none';
+                    } else {
+                        emailGroup.style.display = 'block';
+                        if (collectEmail === 'required') {
+                            document.querySelector('#emailGroup label').textContent = '📧 البريد الإلكتروني (مطلوب)';
+                            document.getElementById('studentEmail').required = true;
+                        } else {
+                            document.querySelector('#emailGroup label').textContent = '📧 البريد الإلكتروني (اختياري)';
+                            document.getElementById('studentEmail').required = false;
+                        }
+                    }
+
+                    // التحقق من البريد الإلكتروني
+                    const currentEmail = document.getElementById('studentEmail').value.trim();
+                    if (collectEmail === 'required' && !currentEmail) {
+                        showMessage('loginMessage', '❌ البريد الإلكتروني مطلوب لهذا الاختبار', 'error');
+                        return;
+                    }
+
+                    // كلمة مرور إضافية
+                    examPassword = exam.examPassword || '';
+                    if (examPassword) {
+                        const pwd = prompt('🔐 أدخل كلمة المرور الإضافية للاختبار:');
+                        if (pwd !== examPassword) {
+                            showMessage('loginMessage', '❌ كلمة المرور غير صحيحة', 'error');
+                            return;
+                        }
+                    }
+
+                    // الحد الأقصى للطلاب
+                    examMaxStudents = exam.maxStudents || 0;
+                    if (examMaxStudents > 0) {
+                        return db.collection('results')
+                            .where('examId', '==', doc.id)
+                            .get()
+                            .then(resSnapshot => {
+                                if (resSnapshot.size >= examMaxStudents) {
+                                    showMessage('loginMessage', `❌ تم الوصول للحد الأقصى للطلاب (${examMaxStudents})`, 'error');
+                                    return;
+                                }
+                                return checkExamAvailability(exam);
+                            });
+                    } else {
+                        return checkExamAvailability(exam);
+                    }
+                })
+                .catch(error => showMessage('loginMessage', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function checkExamAvailability(exam) {
+            const now = new Date();
+            const sched = exam.schedule || { type: 'one-time' };
+
+            if (sched.type === 'one-time') {
+                const start = sched.startDate ? new Date(sched.startDate) : null;
+                const end = sched.endDate ? new Date(sched.endDate) : null;
+                if (start && start > now) {
+                    showMessage('loginMessage', '⏳ الاختبار سيبدأ في: ' + start.toLocaleString('ar-SA'), 'info');
+                    return;
+                }
+                if (end && end < now) {
+                    showMessage('loginMessage', '❌ هذا الاختبار قد انتهى', 'error');
+                    return;
+                }
+                return proceedToExam(exam);
+            } else {
+                // جدولة متكررة
+                const recStart = sched.recurrenceStartDate ? new Date(sched.recurrenceStartDate) : null;
+                const recEnd = sched.recurrenceEndDate ? new Date(sched.recurrenceEndDate) : null;
+                if (recStart && recStart > now) {
+                    showMessage('loginMessage', `⏳ سيبدأ التكرار من ${recStart.toLocaleDateString('ar-SA')}`, 'info');
+                    return;
+                }
+                if (recEnd && recEnd < now && !sched.noEndDate) {
+                    showMessage('loginMessage', '❌ انتهت فترة التكرار', 'error');
+                    return;
+                }
+                const today = new Date();
+                const dayOfWeek = today.getDay();
+                const dayOfMonth = today.getDate();
+
+                if (sched.type === 'weekly') {
+                    const weekDays = sched.weekDays || [];
+                    if (!weekDays.includes(dayOfWeek)) {
+                        showMessage('loginMessage', `❌ الاختبار متاح فقط في أيام: ${weekDays.map(d => ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d]).join('، ')}`, 'error');
+                        return;
+                    }
+                } else if (sched.type === 'monthly') {
+                    const monthDays = sched.monthDays || [];
+                    const lastDay = sched.lastDayMonth || false;
+                    let allowed = monthDays.includes(dayOfMonth);
+                    if (lastDay) {
+                        const last = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+                        if (dayOfMonth === last) allowed = true;
+                    }
+                    if (!allowed) {
+                        showMessage('loginMessage', `❌ الاختبار متاح فقط في أيام: ${monthDays.join('، ')}`, 'error');
+                        return;
+                    }
+                }
+
+                // الوقت اليومي
+                const dailyStart = sched.dailyStartTime || '09:00';
+                const dailyEnd = sched.dailyEndTime || '11:00';
+                const [startH, startM] = dailyStart.split(':').map(Number);
+                const [endH, endM] = dailyEnd.split(':').map(Number);
+                const currentMinutes = now.getHours() * 60 + now.getMinutes();
+                const startMinutes = startH * 60 + startM;
+                const endMinutes = endH * 60 + endM;
+
+                if (currentMinutes < startMinutes) {
+                    showMessage('loginMessage', `⏳ الاختبار يبدأ اليوم الساعة ${dailyStart}`, 'info');
+                    return;
+                }
+                if (currentMinutes > endMinutes) {
+                    showMessage('loginMessage', `❌ نافذة اليوم انتهت (تغلق الساعة ${dailyEnd})`, 'error');
+                    return;
+                }
+                return proceedToExam(exam);
+            }
+        }
+
+        function proceedToExam(exam) {
+            // التحقق من إعادة المحاولة
+            allowRetake = exam.allowRetake || '0';
+            if (allowRetake !== 'unlimited') {
+                const maxAttempts = parseInt(allowRetake) || 0;
+                return db.collection('results')
+                    .where('examId', '==', currentExam.id)
+                    .where('studentName', '==', currentStudentName)
+                    .get()
+                    .then(snapshot => {
+                        if (maxAttempts > 0 && snapshot.size >= maxAttempts) {
+                            showMessage('loginMessage', `❌ لقد استنفذت عدد المحاولات المسموحة (${maxAttempts})`, 'error');
+                            return;
+                        }
+                        startExam();
+                    });
+            } else {
+                startExam();
+            }
+        }
+
+        function startExam() {
+            // استخدام البريد من Google إذا كان متاحاً
+            if (googleUser && googleUser.email) {
+                document.getElementById('studentEmail').value = googleUser.email;
+                document.getElementById('studentEmail').disabled = true;
+                currentStudentEmail = googleUser.email;
+            }
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('hidden');
+            document.getElementById('examModeDisplay').textContent = '📝 وضع الاختبار';
+            document.getElementById('examTitle').textContent = `📝 ${currentExam.subject}`;
+            document.getElementById('studentNameDisplay').textContent = `👤 ${currentStudentName}`;
+
+            document.getElementById('examInfoBox').style.display = 'block';
+            document.getElementById('flashcardSetInfo').style.display = 'none';
+
+            displayMode = currentExam.displayMode || 'all';
+            requireAnswer = currentExam.requireAnswer || false;
+            showCorrectAnswers = currentExam.showCorrectAnswers || 'immediate';
+            showResultImmediately = currentExam.showResultImmediately !== false;
+            examDuration = currentExam.duration || 1800;
+
+            document.getElementById('examNameDisplay').textContent = currentExam.name || 'بدون اسم';
+            document.getElementById('examSubjectDisplay').textContent = currentExam.subject || '-';
+            document.getElementById('examLessonDisplay').textContent = currentExam.lesson || '-';
+            document.getElementById('examBookDisplay').textContent = currentExam.book || '-';
+            document.getElementById('examTotalScoreDisplay').textContent = currentExam.totalScore || '-';
+            document.getElementById('examQuestionsCountDisplay').textContent = currentExam.questions ? currentExam.questions
+                .length : '-';
+            const mins = Math.floor(examDuration / 60);
+            document.getElementById('examDurationDisplay').textContent = `${mins} دقيقة`;
+
+            // تحضير الأسئلة
+            let qs = currentExam.questions || [];
+            if (currentExam.shuffleQuestions !== false) {
+                qs = shuffleArray(qs);
+            }
+            if (currentExam.shuffledOptions !== false) {
+                qs = qs.map(q => {
+                    if (q.type === 'single' || q.type === 'multiple') return shuffleQuestionOptions(q);
+                    return { ...q };
+                });
+            }
+            shuffledQuestions = qs;
+
+            if (displayMode === 'all') {
+                renderAllQuestions();
+                document.getElementById('examControls').style.display = 'block';
+                document.getElementById('submitBtn').style.display = 'block';
+            } else {
+                currentQuestionIndex = 0;
+                renderOneQuestion();
+                document.getElementById('examControls').style.display = 'none';
+                document.getElementById('submitBtn').style.display = 'none';
+            }
+
+            // المؤقت
+            timeLeft = examDuration;
+            updateTimerDisplay();
+            examTimer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) { clearInterval(examTimer);
+                    submitExam(); }
+            }, 1000);
+
+            document.getElementById('examResult').innerHTML = '';
+            isSubmitted = false;
+            if (displayMode === 'all') document.getElementById('submitBtn').disabled = false;
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(timeLeft / 60);
+            const secs = timeLeft % 60;
+            const timerEl = document.getElementById('examTimer');
+            timerEl.textContent = `⏱️ ${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            if (timeLeft < 60) timerEl.classList.add('warning');
+            else timerEl.classList.remove('warning');
+        }
+
+        // ===== عرض جميع الأسئلة =====
+        function renderAllQuestions() {
+            let html = '';
+            shuffledQuestions.forEach((q, index) => {
+                html += renderQuestionHTML(q, index);
+            });
+            document.getElementById('examQuestions').innerHTML = html;
+            document.getElementById('shuffleNotice').style.display = 'block';
+        }
+
+        // ===== عرض سؤال واحد =====
+        function renderOneQuestion() {
+            if (shuffledQuestions.length === 0) return;
+            const q = shuffledQuestions[currentQuestionIndex];
+            let html = renderQuestionHTML(q, currentQuestionIndex);
+            html += `<div class="question-nav">
+                <button class="btn btn-sm btn-secondary" onclick="prevQuestion()" ${currentQuestionIndex===0?'disabled':''}>⬅️ السابق</button>
+                <span class="question-indicator">${currentQuestionIndex+1} / ${shuffledQuestions.length}</span>
+                <button class="btn btn-sm btn-secondary" onclick="nextQuestion()" ${currentQuestionIndex===shuffledQuestions.length-1?'disabled':''}>التالي ➡️</button>
+                ${currentQuestionIndex===shuffledQuestions.length-1 ? `<button class="btn btn-sm btn-success" onclick="submitExam()">📤 تسليم</button>` : ''}
+            </div>`;
+            document.getElementById('examQuestions').innerHTML = html;
+            document.getElementById('shuffleNotice').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            if (requireAnswer) {
+                if (!isQuestionAnswered(currentQuestionIndex)) {
+                    showMessage('examQuestions', '⚠️ الرجاء الإجابة على السؤال أولاً', 'warning');
+                    return;
+                }
+            }
+            if (currentQuestionIndex < shuffledQuestions.length - 1) {
+                currentQuestionIndex++;
+                renderOneQuestion();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                currentQuestionIndex--;
+                renderOneQuestion();
+            }
+        }
+
+        function isQuestionAnswered(index) {
+            const q = shuffledQuestions[index];
+            if (q.type === 'single' || q.type === 'truefalse') {
+                const radios = document.querySelectorAll(`input[name="q_${index}"]`);
+                return Array.from(radios).some(r => r.checked);
+            } else if (q.type === 'multiple') {
+                const checkboxes = document.querySelectorAll(`input[name^="q_${index}_"]`);
+                return Array.from(checkboxes).some(c => c.checked);
+            } else if (q.type === 'fill') {
+                const inputs = document.querySelectorAll(`input[name^="q_${index}_"]`);
+                return Array.from(inputs).every(i => i.value.trim() !== '');
+            }
+            return false;
+        }
+
+        function renderQuestionHTML(q, index) {
+            let html = `<div class="exam-question" data-index="${index}">`;
+            html += `<h4>${index+1}. ${q.question}</h4><div class="exam-options">`;
+
+            if (q.type === 'single') {
+                q.options.forEach((opt, optIndex) => {
+                    html += `<label><input type="radio" name="q_${index}" value="${optIndex}"> ${opt}</label>`;
+                });
+            } else if (q.type === 'multiple') {
+                q.options.forEach((opt, optIndex) => {
+                    html += `<label><input type="checkbox" name="q_${index}_${optIndex}" value="${optIndex}"> ${opt}</label>`;
+                });
+            } else if (q.type === 'truefalse') {
+                html += `<label><input type="radio" name="q_${index}" value="0"> ✅ صح</label>`;
+                html += `<label><input type="radio" name="q_${index}" value="1"> ❌ خطأ</label>`;
+            } else if (q.type === 'fill') {
+                const blanks = q.question.match(/\.{3,}/g);
+                if (blanks) {
+                    let qText = q.question;
+                    blanks.forEach((blank, i) => {
+                        qText = qText.replace(blank,
+                            `<input type="text" name="q_${index}_${i}" placeholder="الفراغ ${i+1}" style="padding:8px;border:2px solid #e2e8f0;border-radius:6px;width:150px;">`
+                            );
+                    });
+                    html += `<div>${qText}</div>`;
+                }
+            }
+
+            html += `</div></div>`;
+            return html;
+        }
+
+        // ===== تسليم الاختبار =====
+        function submitExam() {
+            if (isSubmitted) return;
+            if (displayMode === 'one' && requireAnswer) {
+                for (let i = 0; i < shuffledQuestions.length; i++) {
+                    if (!isQuestionAnswered(i)) {
+                        showMessage('examQuestions', `⚠️ الرجاء الإجابة على السؤال ${i+1}`, 'warning');
+                        return;
+                    }
+                }
+            }
+            isSubmitted = true;
+            if (examTimer) { clearInterval(examTimer);
+                examTimer = null; }
+            if (displayMode === 'all') document.getElementById('submitBtn').disabled = true;
+
+            let correct = 0,
+                total = shuffledQuestions.length,
+                answered = 0;
+            let wrongQuestions = [],
+                correctQuestions = [];
+
+            shuffledQuestions.forEach((q, index) => {
+                let isCorrect = false,
+                    userAnswer = null;
+                if (q.type === 'single' || q.type === 'truefalse') {
+                    const radios = document.querySelectorAll(`input[name="q_${index}"]`);
+                    let selected = null;
+                    radios.forEach(r => { if (r.checked) selected = parseInt(r.value); });
+                    if (selected !== null) { answered++;
+                        userAnswer = selected;
+                        isCorrect = selected === q.answer; if (isCorrect) correct++; }
+                } else if (q.type === 'multiple') {
+                    const checkboxes = document.querySelectorAll(`input[name^="q_${index}_"]`);
+                    let selected = [];
+                    checkboxes.forEach(c => { if (c.checked) selected.push(parseInt(c.value)); });
+                    if (selected.length > 0) {
+                        answered++;
+                        userAnswer = selected;
+                        const correctAnswers = Array.isArray(q.answer) ? q.answer : [q.answer];
+                        const sortedSelected = [...selected].sort();
+                        const sortedCorrect = [...correctAnswers].sort();
+                        isCorrect = sortedSelected.length === sortedCorrect.length &&
+                            sortedSelected.every((v, i) => v === sortedCorrect[i]);
+                        if (isCorrect) correct++;
+                    }
+                } else if (q.type === 'fill') {
+                    const inputs = document.querySelectorAll(`input[name^="q_${index}_"]`);
+                    let allFilled = true,
+                        answers = [];
+                    inputs.forEach(input => {
+                        const val = input.value.trim();
+                        if (val) answers.push(val);
+                        else allFilled = false;
+                    });
+                    if (allFilled && answers.length > 0) {
+                        answered++;
+                        userAnswer = answers;
+                        const correctAnswers = Array.isArray(q.answer) ? q.answer : [q.answer];
+                        const normA = answers.map(a => a.toLowerCase().trim());
+                        const normC = correctAnswers.map(a => a.toLowerCase().trim());
+                        isCorrect = normA.length === normC.length &&
+                            normA.every((v, i) => v === normC[i]);
+                        if (isCorrect) correct++;
+                    }
+                }
+
+                const resultItem = {
+                    index,
+                    question: q.question,
+                    userAnswer,
+                    correctAnswer: q.answer,
+                    isCorrect,
+                    type: q.type,
+                    options: q.options,
+                    userAnswerText: getUserAnswerText(q, userAnswer),
+                    correctAnswerText: getCorrectAnswerText(q, q.answer)
+                };
+                if (isCorrect) correctQuestions.push(resultItem);
+                else wrongQuestions.push(resultItem);
+            });
+
+            const score = Math.round((correct / total) * currentExam.totalScore);
+            const percentage = Math.round((correct / total) * 100);
+
+            // استخدام البريد من Google إذا كان متاحاً
+            const finalEmail = googleUser && googleUser.email ? googleUser.email : currentStudentEmail;
+
+            const resultData = {
+                examId: currentExam.id,
+                examCode: currentExam.code,
+                examName: currentExam.name || '',
+                subject: currentExam.subject,
+                book: currentExam.book || '',
+                lesson: currentExam.lesson || '',
+                studentName: currentStudentName,
+                studentEmail: finalEmail || '',
+                correct,
+                total,
+                score,
+                totalScore: currentExam.totalScore,
+                percentage,
+                duration: examDuration - timeLeft,
+                wrongQuestions,
+                correctQuestions,
+                submittedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                attemptNumber: 0,
+                authMethod: googleUser ? 'google' : 'manual'
+            };
+
+            db.collection('results')
+                .where('examId', '==', currentExam.id)
+                .where('studentName', '==', currentStudentName)
+                .get()
+                .then(snapshot => {
+                    resultData.attemptNumber = snapshot.size + 1;
+                    return db.collection('results').add(resultData);
+                })
+                .then(() => {
+                    if (showResultImmediately) {
+                        displayExamResults(correct, total, score, currentExam.totalScore, percentage, wrongQuestions,
+                            correctQuestions);
+                    } else {
+                        document.getElementById('examResult').innerHTML = `
+                            <div class="result-box">
+                                <h3>📤 تم التسليم بنجاح</h3>
+                                <p style="color:#718096;">سيتم مراجعة النتيجة ونشرها لاحقاً</p>
+                                <button class="back-btn" onclick="resetExam()">🏠 العودة</button>
+                            </div>
+                        `;
+                        document.querySelectorAll('.exam-question input').forEach(el => el.disabled = true);
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('examResult').innerHTML =
+                        `<div class="alert alert-error">❌ خطأ: ${error.message}</div><button class="back-btn" onclick="resetExam()">🏠 العودة</button>`;
+                    isSubmitted = false;
+                    if (displayMode === 'all') document.getElementById('submitBtn').disabled = false;
+                });
+        }
+
+        function getUserAnswerText(q, userAnswer) {
+            if (userAnswer === null || userAnswer === undefined) return 'لم يتم الإجابة';
+            if (q.type === 'single' || q.type === 'truefalse') return q.options[userAnswer] || userAnswer;
+            if (q.type === 'multiple') return Array.isArray(userAnswer) ? userAnswer.map(a => q.options[a]).join(', ') :
+                userAnswer;
+            if (q.type === 'fill') return Array.isArray(userAnswer) ? userAnswer.join(', ') : userAnswer;
+            return userAnswer;
+        }
+
+        function getCorrectAnswerText(q, correctAnswer) {
+            if (correctAnswer === null || correctAnswer === undefined) return 'غير محدد';
+            if (q.type === 'single' || q.type === 'truefalse') return q.options[correctAnswer] || correctAnswer;
+            if (q.type === 'multiple') return Array.isArray(correctAnswer) ? correctAnswer.map(a => q.options[a]).join(
+                ', ') : correctAnswer;
+            if (q.type === 'fill') return Array.isArray(correctAnswer) ? correctAnswer.join(', ') : correctAnswer;
+            return correctAnswer;
+        }
+
+        function displayExamResults(correct, total, score, totalScore, percentage, wrongQuestions, correctQuestions) {
+            let html =
+                `<div class="result-box"><h3>🎉 تم التسليم!</h3><div class="score">${score}</div><div style="color:#718096;">من ${totalScore}</div><div class="details">✅ ${correct} من ${total}</div><div class="percentage">${percentage}%</div><button class="back-btn" onclick="resetExam()">🏠 العودة</button></div>`;
+
+            if (showCorrectAnswers === 'immediate' || showCorrectAnswers === 'after_deadline') {
+                if (wrongQuestions.length > 0) {
+                    html += `<div class="wrong-questions-section"><h4>❌ الأسئلة الخاطئة (${wrongQuestions.length})</h4>`;
+                    wrongQuestions.forEach((r, i) => {
+                        html +=
+                            `<div class="question-review wrong"><strong>${i+1}.</strong> ${r.question}<br><div class="user-answer">❌ إجابتك: ${r.userAnswerText}</div><div class="correct-answer">✅ الصحيح: ${r.correctAnswerText}</div></div>`;
+                    });
+                    html += `</div>`;
+                } else {
+                    html += `<p style="color:#48bb78;">✅ جميع الإجابات صحيحة!</p>`;
+                }
+            } else {
+                html += `<p style="color:#718096;">📌 لن يتم عرض الإجابات الصحيحة.</p>`;
+            }
+
+            const timeSpent = Math.floor((examDuration - timeLeft) / 60);
+            html +=
+                `<div style="margin-top:20px;padding:15px;background:#edf2f7;border-radius:8px;"><h4>📊 ملخص</h4><p>✅ صحيح: ${correct}</p><p>❌ خاطئ: ${wrongQuestions.length}</p><p>⏱️ ${timeSpent} دقيقة</p></div>`;
+
+            document.getElementById('examResult').innerHTML = html;
+            document.querySelectorAll('.exam-question input').forEach(el => el.disabled = true);
+            document.getElementById('examResult').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // FLASHCARD MODE
+        // ============================================================
+        function enterFlashcardMode(name, code) {
+            db.collection('flashcard_sets').where('code', '==', code).get()
+                .then(snapshot => {
+                    if (snapshot.empty) {
+                        showMessage('loginMessage', '❌ كود مجموعة البطاقات غير صحيح', 'error');
+                        return;
+                    }
+                    const doc = snapshot.docs[0];
+                    const set = doc.data();
+                    currentFlashcardSet = { id: doc.id, ...set };
+
+                    if (!set.isActive) {
+                        showMessage('loginMessage', '⛔ هذه المجموعة غير نشطة', 'error');
+                        return;
+                    }
+                    if (!set.questions || set.questions.length === 0) {
+                        showMessage('loginMessage', '❌ لا توجد بطاقات', 'error');
+                        return;
+                    }
+                    startFlashcardSession(set);
+                })
+                .catch(error => showMessage('loginMessage', '❌ خطأ: ' + error.message, 'error'));
+        }
+
+        function startFlashcardSession(set) {
+            const countSelect = document.getElementById('flashcardCardCount');
+            let maxCards = parseInt(countSelect.value);
+            if (isNaN(maxCards) || countSelect.value === 'all') maxCards = set.questions.length;
+
+            flashcardSettings = set.settings || {};
+            const s = flashcardSettings;
+
+            const cardLimit = Math.min(maxCards, set.questions.length);
+            let questions = shuffleArray([...set.questions]);
+            if (s.advanced?.shuffleQuestions !== false) {
+                questions = shuffleArray(questions);
+            }
+            questions = questions.slice(0, cardLimit);
+
+            if (s.advanced?.shuffleOptions !== false) {
+                questions = questions.map(q => {
+                    if (q.type === 'single' || q.type === 'multiple') return shuffleQuestionOptions(q);
+                    return { ...q };
+                });
+            }
+
+            flashcardQuestions = questions;
+            flashcardResults = [];
+            flashcardAnswered = false;
+            flashcardSessionStart = Date.now();
+            flashcardCorrectCount = {};
+            flashcardTotalAttempts = {};
+            flashcardPoints = 0;
+            flashcardMasteredCount = 0;
+
+            const masteryCount = s.mastery?.correctCountRequired || 2;
+
+            flashcardQueue = questions.map((q, index) => ({
+                questionIndex: index,
+                question: q,
+                isCorrect: null,
+                userAnswer: null,
+                userAnswerText: null,
+                attempts: 0,
+                correctAttempts: 0,
+                isMastered: false
+            }));
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('examScreen').classList.remove('hidden');
+            document.getElementById('examModeDisplay').textContent = '🃏 وضع البطاقات';
+            document.getElementById('examTitle').textContent = `🃏 ${set.name}`;
+            document.getElementById('studentNameDisplay').textContent = `👤 ${currentStudentName}`;
+            document.getElementById('timerContainer').style.display = 'none';
+
+            document.getElementById('examInfoBox').style.display = 'none';
+            document.getElementById('flashcardSetInfo').style.display = 'block';
+            document.getElementById('shuffleNotice').style.display = (s.advanced?.shuffleOptions !== false) ? 'block' :
+                'none';
+
+            document.getElementById('flashcardSetNameDisplay').textContent = set.name || '-';
+            const subjects = set.lessons ? [...new Set(set.lessons.map(l => l.subject))].join(', ') : '-';
+            const lessons = set.lessons ? set.lessons.map(l => l.lesson).join(', ') : '-';
+            document.getElementById('flashcardSubjectDisplay').textContent = subjects;
+            document.getElementById('flashcardLessonsDisplay').textContent = lessons;
+            document.getElementById('flashcardTotalDisplay').textContent = `${questions.length} بطاقة`;
+
+            let settingsText = `🏆 إتقان: ${masteryCount} مرات`;
+            settingsText += ` | ✅ ${s.repetition?.correctRepeatAfter||10} | ❌ ${s.repetition?.wrongRepeatAfter||3}`;
+            if (s.advanced?.spacedRepetition) settingsText += ' | 🧠 متباعد';
+            document.getElementById('flashcardSettingsDisplay').textContent = settingsText;
+
+            const pointsText =
+                `⭐ صحيح: ${s.motivation?.pointsPerCorrect||5} | إتقان: ${s.motivation?.bonusPerMastery||10}`;
+            document.getElementById('flashcardPointsDisplay').textContent = pointsText;
+
+            document.getElementById('examControls').style.display = 'none';
+            document.getElementById('submitBtn').style.display = 'none';
+
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            flashcardQueue = flashcardQueue.filter(card => !card.isMastered);
+
+            if (flashcardQueue.length === 0) {
+                finishFlashcardSession();
+                return;
+            }
+
+            const card = flashcardQueue[0];
+            const q = card.question;
+            const totalCards = flashcardQuestions.length;
+            const answeredCount = flashcardResults.length;
+            const progress = Math.min(Math.round((answeredCount / totalCards) * 100), 100);
+
+            const s = flashcardSettings;
+            const showProgress = s.session?.showProgress !== false;
+
+            let html = '';
+            if (showProgress) {
+                html += `
+                    <div class="flashcard-progress">
+                        <span class="progress-text">🃏 البطاقة ${answeredCount+1} من ${totalCards}</span>
+                        <div class="progress-bar"><div class="fill" style="width:${progress}%;"></div></div>
+                        <span class="progress-text">${progress}%</span>
+                        <span class="progress-text" style="color:#48bb78;">🏆 متقن: ${flashcardMasteredCount}</span>
+                        <span class="progress-text" style="color:#fc8181;">📝 متبقي: ${flashcardQueue.length}</span>
+                        ${flashcardPoints > 0 ? `<span class="progress-text" style="color:#ed8936;">⭐ ${flashcardPoints} نقطة</span>` : ''}
+                    </div>
+                `;
+            }
+
+            html += `
+                <div class="flashcard" id="flashcard">
+                    <div class="card-number">#${answeredCount+1} | محاولة ${(card.attempts||0)+1}</div>
+                    <div class="question-text">${q.question}</div>
+                    <div class="options" id="flashcardOptions">
+            `;
+
+            if (q.type === 'single' || q.type === 'truefalse') {
+                q.options.forEach((opt, optIndex) => {
+                    html +=
+                        `<label onclick="selectFlashcardOption(${optIndex})" id="opt_${optIndex}"><input type="radio" name="flashcard_answer" value="${optIndex}"> ${opt}</label>`;
+                });
+            } else if (q.type === 'multiple') {
+                q.options.forEach((opt, optIndex) => {
+                    html +=
+                        `<label onclick="toggleFlashcardOption(${optIndex})" id="opt_${optIndex}"><input type="checkbox" name="flashcard_answer_${optIndex}" value="${optIndex}"> ${opt}</label>`;
+                });
+            } else if (q.type === 'fill') {
+                const blanks = q.question.match(/\.{3,}/g);
+                if (blanks) {
+                    let qText = q.question;
+                    blanks.forEach((blank, i) => {
+                        qText = qText.replace(blank,
+                            `<input type="text" id="fill_${i}" placeholder="الفراغ ${i+1}" style="padding:8px;border:2px solid #e2e8f0;border-radius:5px;width:150px;margin:5px;">`
+                            );
+                    });
+                    html += `<div>${qText}</div>`;
+                    html +=
+                        `<button class="btn btn-sm" onclick="submitFillAnswer()" style="margin-top:10px;width:auto;">✅ تأكيد</button>`;
+                }
+            }
+
+            html += `
+                    </div>
+                    <div id="flashcardFeedback"></div>
+                    <div id="flashcardRepeatInfo" class="repeat-info"></div>
+                </div>
+            `;
+
+            if (q.type === 'single' || q.type === 'truefalse' || q.type === 'multiple') {
+                html += `
+                    <div class="flashcard-actions">
+                        <button class="btn btn-success btn-sm" onclick="submitFlashcardAnswer()" id="flashcardSubmitBtn">✅ تأكيد</button>
+                    </div>
+                `;
+            }
+
+            document.getElementById('examQuestions').innerHTML = html;
+            document.getElementById('examResult').innerHTML = '';
+            flashcardAnswered = false;
+            document.getElementById('flashcardFeedback').innerHTML = '';
+            document.getElementById('flashcardRepeatInfo').innerHTML = '';
+        }
+
+        function selectFlashcardOption(index) {
+            if (flashcardAnswered) return;
+            document.querySelectorAll('#flashcardOptions label').forEach(label => {
+                label.classList.remove('selected');
+                const input = label.querySelector('input[type="radio"]');
+                if (input) input.checked = false;
+            });
+            const label = document.getElementById(`opt_${index}`);
+            if (label) {
+                label.classList.add('selected');
+                const input = label.querySelector('input[type="radio"]');
+                if (input) input.checked = true;
+            }
+        }
+
+        function toggleFlashcardOption(index) {
+            if (flashcardAnswered) return;
+            const label = document.getElementById(`opt_${index}`);
+            if (label) {
+                label.classList.toggle('selected');
+                const input = label.querySelector('input[type="checkbox"]');
+                if (input) input.checked = !input.checked;
+            }
+        }
+
+        function submitFillAnswer() {
+            if (flashcardAnswered) return;
+            const q = flashcardQueue[0].question;
+            const blanks = q.question.match(/\.{3,}/g);
+            if (!blanks) return;
+            const answers = [];
+            let allFilled = true;
+            blanks.forEach((_, i) => {
+                const input = document.getElementById(`fill_${i}`);
+                if (input) {
+                    const val = input.value.trim();
+                    if (val) answers.push(val);
+                    else allFilled = false;
+                }
+            });
+            if (!allFilled) {
+                showFlashcardFeedback('⚠️ الرجاء ملء جميع الفراغات', 'warning');
+                return;
+            }
+            const correctAnswers = Array.isArray(q.answer) ? q.answer : [q.answer];
+            const isCorrect = answers.length === correctAnswers.length &&
+                answers.every((a, i) => a.toLowerCase().trim() === correctAnswers[i].toLowerCase().trim());
+            const userAnswerText = answers.join(', ');
+            const correctAnswerText = correctAnswers.join(', ');
+            processFlashcardAnswer(isCorrect, answers, userAnswerText, correctAnswerText);
+        }
+
+        function submitFlashcardAnswer() {
+            if (flashcardAnswered) return;
+            const q = flashcardQueue[0].question;
+            let userAnswer = null,
+                userAnswerText = '',
+                isCorrect = false;
+
+            if (q.type === 'single' || q.type === 'truefalse') {
+                const selected = document.querySelector('input[name="flashcard_answer"]:checked');
+                if (!selected) {
+                    showFlashcardFeedback('⚠️ الرجاء اختيار إجابة', 'warning');
+                    return;
+                }
+                userAnswer = parseInt(selected.value);
+                userAnswerText = q.options[userAnswer] || userAnswer;
+                isCorrect = userAnswer === q.answer;
+            } else if (q.type === 'multiple') {
+                const selected = document.querySelectorAll('input[name^="flashcard_answer_"]:checked');
+                if (selected.length === 0) {
+                    showFlashcardFeedback('⚠️ الرجاء اختيار إجابة', 'warning');
+                    return;
+                }
+                userAnswer = Array.from(selected).map(s => parseInt(s.value));
+                userAnswerText = userAnswer.map(a => q.options[a]).join(', ');
+                const correctAnswers = Array.isArray(q.answer) ? q.answer : [q.answer];
+                const sortedSelected = [...userAnswer].sort();
+                const sortedCorrect = [...correctAnswers].sort();
+                isCorrect = sortedSelected.length === sortedCorrect.length &&
+                    sortedSelected.every((v, i) => v === sortedCorrect[i]);
+            }
+
+            const correctAnswerText = Array.isArray(q.answer) ?
+                q.answer.map(a => q.options[a]).join(', ') :
+                (q.options[q.answer] || q.answer);
+            processFlashcardAnswer(isCorrect, userAnswer, userAnswerText, correctAnswerText);
+        }
+
+        function processFlashcardAnswer(isCorrect, userAnswer, userAnswerText, correctAnswerText) {
+            if (flashcardAnswered) return;
+            flashcardAnswered = true;
+
+            const card = flashcardQueue[0];
+            const q = card.question;
+            const cardKey = card.questionIndex;
+            const s = flashcardSettings;
+
+            card.attempts = (card.attempts || 0) + 1;
+            flashcardTotalAttempts[cardKey] = (flashcardTotalAttempts[cardKey] || 0) + 1;
+
+            const result = {
+                questionIndex: card.questionIndex,
+                question: q.question,
+                userAnswer,
+                userAnswerText,
+                correctAnswer: q.answer,
+                correctAnswerText,
+                isCorrect,
+                type: q.type,
+                attempts: card.attempts
+            };
+
+            flashcardResults.push(result);
+
+            const feedback = document.getElementById('flashcardFeedback');
+            const repeatInfo = document.getElementById('flashcardRepeatInfo');
+
+            flashcardQueue.shift();
+
+            if (isCorrect) {
+                card.correctAttempts = (card.correctAttempts || 0) + 1;
+                flashcardCorrectCount[cardKey] = (flashcardCorrectCount[cardKey] || 0) + 1;
+                card.isCorrect = true;
+                card.userAnswer = userAnswer;
+                card.userAnswerText = userAnswerText;
+
+                const pointsEarned = s.motivation?.pointsPerCorrect || 5;
+                flashcardPoints += pointsEarned;
+
+                const masteryCount = s.mastery?.correctCountRequired || 2;
+                const masteryType = s.mastery?.type || 'consecutive';
+
+                let isMastered = false;
+                if (masteryType === 'consecutive') {
+                    isMastered = card.correctAttempts >= masteryCount;
+                } else {
+                    const totalCorrect = flashcardResults.filter(r =>
+                        r.questionIndex === cardKey && r.isCorrect
+                    ).length;
+                    isMastered = totalCorrect >= masteryCount;
+                }
+
+                feedback.innerHTML = `<div class="feedback correct">✅ إجابة صحيحة! ⭐ +${pointsEarned} نقطة 🎉</div>`;
+
+                if (isMastered) {
+                    card.isMastered = true;
+                    flashcardMasteredCount++;
+                    const bonusPoints = s.motivation?.bonusPerMastery || 10;
+                    flashcardPoints += bonusPoints;
+                    repeatInfo.innerHTML = `
+                        🏆 تم إتقان البطاقة! ⭐ +${bonusPoints} نقطة مكافأة
+                        <br>✅ لن تظهر مرة أخرى
+                        <br>📊 المحاولات: ${card.attempts}
+                    `;
+                } else {
+                    const repeatAfter = s.repetition?.correctRepeatAfter || 10;
+                    const needed = masteryCount - card.correctAttempts;
+                    const remainingCards = flashcardQueue.length;
+                    const insertIndex = Math.min(repeatAfter, remainingCards + 1);
+                    repeatInfo.innerHTML = `
+                        🔄 ستظهر بعد ${insertIndex} بطاقة
+                        <br>📊 تحتاج ${needed} إجابة صحيحة أخرى للإتقان
+                        <br>⭐ النقاط: ${flashcardPoints}
+                    `;
+                    if (flashcardQueue.length > 0) {
+                        flashcardQueue.splice(Math.min(insertIndex, flashcardQueue.length), 0, card);
+                    } else {
+                        flashcardQueue.push(card);
+                    }
+                }
+
+            } else {
+                card.isCorrect = false;
+                card.userAnswer = userAnswer;
+                card.userAnswerText = userAnswerText;
+                card.correctAttempts = 0;
+                flashcardCorrectCount[cardKey] = 0;
+
+                const pointsLost = s.motivation?.pointsPerWrong || 0;
+                if (pointsLost > 0) flashcardPoints = Math.max(0, flashcardPoints - pointsLost);
+
+                feedback.innerHTML = `
+                    <div class="feedback wrong">❌ إجابة خاطئة ${pointsLost>0 ? `⭐ -${pointsLost} نقطة` : ''}</div>
+                    <div class="correct-answer">✅ الصحيح: ${correctAnswerText}</div>
+                    <div class="wrong-answer">❌ إجابتك: ${userAnswerText}</div>
+                `;
+
+                const repeatAfter = s.repetition?.wrongRepeatAfter || 3;
+                const remainingCards = flashcardQueue.length;
+                const insertIndex = Math.min(repeatAfter, remainingCards + 1);
+                repeatInfo.innerHTML = `
+                    🔄 ستظهر بعد ${insertIndex} بطاقات
+                    <br>💡 حاول تذكر الإجابة الصحيحة
+                    <br>⭐ النقاط: ${flashcardPoints}
+                `;
+                if (flashcardQueue.length > 0) {
+                    flashcardQueue.splice(Math.min(insertIndex, flashcardQueue.length), 0, card);
+                } else {
+                    flashcardQueue.push(card);
+                }
+            }
+
+            const submitBtn = document.getElementById('flashcardSubmitBtn');
+            if (submitBtn) {
+                submitBtn.textContent = '⏩ التالي';
+                submitBtn.onclick = renderFlashcard;
+                submitBtn.style.display = 'block';
+            }
+
+            document.querySelectorAll('#flashcardOptions input, #flashcardOptions label').forEach(el => {
+                el.style.pointerEvents = 'none';
+            });
+        }
+
+        function showFlashcardFeedback(message, type) {
+            const feedback = document.getElementById('flashcardFeedback');
+            if (feedback) feedback.innerHTML = `<div class="feedback ${type}">${message}</div>`;
+        }
+
+        function finishFlashcardSession() {
+            const total = flashcardResults.length;
+            const correct = flashcardResults.filter(r => r.isCorrect).length;
+            const wrong = total - correct;
+            const percentage = total > 0 ? Math.round((correct / total) * 100) : 0;
+            const duration = Math.round((Date.now() - flashcardSessionStart) / 1000);
+            const minutes = Math.floor(duration / 60);
+            const seconds = duration % 60;
+
+            const finalEmail = googleUser && googleUser.email ? googleUser.email : currentStudentEmail;
+
+            const resultData = {
+                setCode: currentFlashcardSet.code,
+                setName: currentFlashcardSet.name,
+                studentName: currentStudentName,
+                studentEmail: finalEmail || '',
+                totalCards: total,
+                correctCount: correct,
+                wrongCount: wrong,
+                percentage: percentage,
+                masteredCount: flashcardMasteredCount,
+                points: flashcardPoints,
+                duration: duration,
+                results: flashcardResults,
+                completedAt: firebase.firestore.FieldValue.serverTimestamp(),
+                authMethod: googleUser ? 'google' : 'manual'
+            };
+
+            db.collection('flashcard_results').add(resultData).catch(console.warn);
+
+            let html = `
+                <div class="result-box">
+                    <h3>🎉 انتهت جلسة البطاقات!</h3>
+                    <div class="flashcard-result-stats">
+                        <div class="stat"><div class="number">${total}</div><div class="label">🃏 البطاقات</div></div>
+                        <div class="stat"><div class="number" style="color:#48bb78;">${correct}</div><div class="label">✅ صحيح</div></div>
+                        <div class="stat"><div class="number" style="color:#fc8181;">${wrong}</div><div class="label">❌ خاطئ</div></div>
+                        <div class="stat"><div class="number" style="color:#ed8936;">${flashcardMasteredCount}</div><div class="label">🏆 متقن</div></div>
+                        <div class="stat"><div class="number" style="color:#f6ad55;">${flashcardPoints}</div><div class="label">⭐ نقاط</div></div>
+                        <div class="stat"><div class="number">${percentage}%</div><div class="label">🎯 نسبة</div></div>
+                        <div class="stat"><div class="number">${minutes}:${String(seconds).padStart(2,'0')}</div><div class="label">⏱️ الوقت</div></div>
+                    </div>
+                    <button class="btn btn-secondary" onclick="resetExam()" style="width:auto;">🏠 العودة</button>
+                </div>
+            `;
+
+            html += `<div class="flashcard-result-details">`;
+            flashcardResults.forEach((r, i) => {
+                const isMastered = r.isCorrect && (r.attempts || 1) <= 3;
+                html += `
+                    <div class="detail-item ${r.isCorrect ? 'correct' : 'wrong'}">
+                        <strong>${i+1}.</strong> ${r.question}
+                        ${isMastered ? '<span class="mastery-badge">🏆 متقن</span>' : ''}
+                        <br>
+                        <span style="color:${r.isCorrect ? '#48bb78' : '#fc8181'};">
+                            ${r.isCorrect ? '✅' : '❌'} ${r.userAnswerText || 'لم يجب'}
+                        </span>
+                        ${!r.isCorrect ? `<br><span style="color:#48bb78;">✅ ${r.correctAnswerText}</span>` : ''}
+                        <div class="attempts-info">📝 محاولات: ${r.attempts || 1}</div>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+
+            document.getElementById('examQuestions').innerHTML = html;
+            document.getElementById('examResult').innerHTML = '';
+            document.getElementById('examControls').style.display = 'none';
+        }
+
+        // ============================================================
+        // RESET
+        // ============================================================
+        function resetExam() {
+            if (examTimer) { clearInterval(examTimer);
+                examTimer = null; }
+            document.getElementById('examScreen').classList.add('hidden');
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('studentName').value = '';
+            document.getElementById('studentEmail').value = '';
+            document.getElementById('studentEmail').disabled = false;
+            document.getElementById('examCode').value = '';
+            document.getElementById('loginMessage').innerHTML = '';
+            document.getElementById('examResult').innerHTML = '';
+            document.getElementById('examQuestions').innerHTML = '';
+            document.getElementById('timerContainer').style.display = 'block';
+            currentExam = null;
+            currentFlashcardSet = null;
+            currentStudentName = '';
+            currentStudentEmail = '';
+            isSubmitted = false;
+            flashcardQuestions = [];
+            flashcardQueue = [];
+            flashcardResults = [];
+            flashcardAnswered = false;
+            flashcardCorrectCount = {};
+            flashcardTotalAttempts = {};
+            flashcardPoints = 0;
+            flashcardMasteredCount = 0;
+            setMode('exam');
+        }
+
+        // ============================================================
+        // AUTH STATE LISTENER
+        // ============================================================
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                googleUser = user;
+                updateGoogleUserInfo(user);
+                document.getElementById('studentEmail').value = user.email || '';
+                document.getElementById('studentEmail').disabled = true;
+                if (!document.getElementById('studentName').value.trim()) {
+                    document.getElementById('studentName').value = user.displayName || user.email || '';
+                }
+            } else {
+                googleUser = null;
+                updateGoogleUserInfo(null);
+                if (!document.getElementById('studentEmail').value) {
+                    document.getElementById('studentEmail').disabled = false;
+                }
+            }
+        });
+
+        // ============================================================
+        // INITIALIZE
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('examCode').addEventListener('keypress', e => { if (e.key === 'Enter')
+                enterExam(); });
+            document.getElementById('studentName').addEventListener('keypress', e => { if (e.key === 'Enter')
+                enterExam(); });
+            document.getElementById('studentEmail').addEventListener('keypress', e => { if (e.key === 'Enter')
+                enterExam(); });
+            setMode('exam');
+        });
+
+        // ============================================================
+        // EXPOSE FUNCTIONS
+        // ============================================================
+        window.enterExam = enterExam;
+        window.submitExam = submitExam;
+        window.resetExam = resetExam;
+        window.setMode = setMode;
+        window.googleSignIn = googleSignIn;
+        window.googleSignOut = googleSignOut;
+        window.selectFlashcardOption = selectFlashcardOption;
+        window.toggleFlashcardOption = toggleFlashcardOption;
+        window.submitFlashcardAnswer = submitFlashcardAnswer;
+        window.submitFillAnswer = submitFillAnswer;
+        window.renderFlashcard = renderFlashcard;
+        window.shuffleArray = shuffleArray;
+        window.shuffleQuestionOptions = shuffleQuestionOptions;
+        window.nextQuestion = nextQuestion;
+        window.prevQuestion = prevQuestion;
+    </script>
+</body>
+</html>
